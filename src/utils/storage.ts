@@ -91,6 +91,8 @@ function mergeLibraries(baseItems: LibraryItem[], localItems: LibraryItem[], del
 
   for (const item of localItems) {
     if (deletedIds.has(item.id)) continue;
+    // Do not resurrect removed demo items from stale browser cache
+    if (item.isDemo && !baseItems.some((b) => b.id === item.id)) continue;
     const key = normalizeUrlClient(item.url);
     const existing = byKey.get(key);
     if (!existing) {
