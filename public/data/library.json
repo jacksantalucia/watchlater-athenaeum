@@ -1,5 +1,39 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T10:27:00.000Z",
-  "items": []
+  "updatedAt": "2026-12-25T10:43:30.000Z",
+  "items": [
+    {
+      "id": "wl_lqJYz8yCYO8",
+      "catalogueId": "VOL. 001",
+      "url": "https://youtu.be/lqJYz8yCYO8",
+      "platform": "youtube",
+      "contentType": "Video",
+      "domain": "youtube.com",
+      "title": "กินขาด! Opus 5.6 งาน Front-End โคตรเทพ!",
+      "summary": "MilerDev ทดสอบความสามารถของ Claude Opus ในงานพัฒนาเว็บ Front-End ขั้นสูง ทั้งงานกราฟิก 3D Interactive Globe และหน้าเว็บโชว์เคสรถซูเปอร์คาร์ระดับพรีเมียม",
+      "detailedSummary": "คลิปจากช่อง MilerDev (ความยาว 23:27 นาที) พาทดลองและรีวิวศักยภาพของโมเดล AI ตระกูล Claude Opus ในการสร้างงาน Front-End Web Development ที่มีความซับซ้อนสูงและเน้นความสวยงามระดับโปรดักชัน\n\nไฮไลต์ตัวอย่างงานที่นำมาทดสอบ (อ้างอิงจากหน้าปกและหัวข้อคลิป) ครอบคลุมตั้งแต่การสร้างเว็บแอนิเมชันและกราฟิก 3 มิติแบบโต้ตอบ เช่น แผนที่ลูกโลก 3D (Interactive Globe) ไปจนถึงหน้า Landing Page โชว์เคสสินค้าสไตล์รถซูเปอร์คาร์ที่จัดแสงและองค์ประกอบ UI ได้คมกริบ\n\nหมายเหตุ: คลิปนี้ยังไม่มีซับไตเติล/Transcript สาธารณะให้ระบบดึงคำพูดอัตโนมัติ คุณสามารถกดเปิดดูวิดีโอในหน้าต่างนี้แล้วกดปุ่ม 'แก้ไข / เขียนสรุป' เพื่อจด Prompt หรือเทคนิคที่ชอบเพิ่มเติมได้ทันทีครับ",
+      "author": "MilerDev",
+      "thumbnail": "/covers/cover-34ee533b9c1e86.jpg",
+      "embedUrl": "https://www.youtube.com/embed/lqJYz8yCYO8",
+      "category": "coding-dev",
+      "tags": [
+        "Claude Opus",
+        "AI Coding",
+        "Front-End",
+        "3D Web"
+      ],
+      "takeaways": [
+        "ทดสอบความเก่งของโมเดลตระกูล Claude Opus กับงานเขียนโค้ด Front-End และ UI ขั้นสูง",
+        "ตัวอย่างการสร้างเว็บ 3D Interactive Globe และหน้าโชว์เคสสไตล์ Hi-End",
+        "ไอเดียการนำ AI มาช่วยเร่งความเร็วและยกระดับมาตรฐานงานออกแบบหน้าเว็บ"
+      ],
+      "notes": "",
+      "duration": "23:27",
+      "status": "unwatched",
+      "isFavorite": false,
+      "isFeatured": true,
+      "addedAt": "2026-12-25T10:43:30.000Z",
+      "addedVia": "agent"
+    }
+  ]
 }
