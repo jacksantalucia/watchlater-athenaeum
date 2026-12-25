@@ -2,11 +2,21 @@ import { extractLinkMetadata } from '../scripts/lib/extractor.mjs';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') {
     res.status(204).end();
+    return;
+  }
+
+  // Quick health check: GET /api/extract
+  if (req.method === 'GET') {
+    res.status(200).json({
+      ok: true,
+      service: 'watchlater-extract',
+      hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
+    });
     return;
   }
 

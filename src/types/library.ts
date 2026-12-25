@@ -84,4 +84,5 @@ export interface ExtractedMetadata {
   notes?: string;
   metadataStatus?: 'complete' | 'partial';
   aiPowered?: boolean;
+  aiError?: string;
 }

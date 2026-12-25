@@ -214,7 +214,7 @@ async function fetchThumbnailAsInlinePart(thumbnailUrl) {
 
 export async function enrichWithGemini(metadata, userNote = '') {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
+  if (!apiKey) return { _error: 'ไม่พบ GEMINI_API_KEY ใน Environment Variables' };
 
   const categoryList = CATEGORIES.map((c) => `${c.id} (${c.name} / ${c.nameTh})`).join(', ');
   const contentSnippet = String(metadata.sourceContent || metadata.description || '').slice(0, 6000);
@@ -245,42 +245,67 @@ Raw Description: ${(metadata.description || '').slice(0, 1500)}
 Extracted Transcript / Article Content: ${contentSnippet}
 User Note: ${userNote || ''}`;
 
-  try {
-    const parts = [{ text: prompt }];
-    const imagePart = await fetchThumbnailAsInlinePart(metadata.remoteThumbnail || metadata.thumbnail);
-    if (imagePart) {
-      parts.push(imagePart);
-    }
-
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.25 },
-        }),
-        signal: AbortSignal.timeout(18000),
-      }
-    );
-    if (!res.ok) return null;
-    const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) return null;
-    const parsed = JSON.parse(text);
-    return {
-      title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : metadata.title,
-      summary: typeof parsed.summary === 'string' && parsed.summary.trim() ? parsed.summary.trim() : undefined,
-      detailedSummary:
-        typeof parsed.detailedSummary === 'string' && parsed.detailedSummary.trim()
-          ? parsed.detailedSummary.trim()
-          : undefined,
-      category: CATEGORY_IDS.includes(parsed.category) ? parsed.category : undefined,
-      tags: Array.isArray(parsed.tags) ? parsed.tags.map(String).slice(0, 5) : undefined,
-      takeaways: Array.isArray(parsed.takeaways) ? parsed.takeaways.map(String).slice(0, 5) : undefined,
-    };
-  } catch {
-    return null;
+  const parts = [{ text: prompt }];
+  const imagePart = await fetchThumbnailAsInlinePart(metadata.remoteThumbnail || metadata.thumbnail);
+  if (imagePart) {
+    parts.push(imagePart);
   }
+
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  let lastError = 'Gemini API call failed';
+
+  for (const model of models) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.25 },
+          }),
+          signal: AbortSignal.timeout(18000),
+        }
+      );
+
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        let errMsg = `HTTP ${res.status}`;
+        try {
+          const j = JSON.parse(errBody);
+          if (j?.error?.message) errMsg = `HTTP ${res.status}: ${j.error.message}`;
+        } catch {
+          // keep status
+        }
+        lastError = `${model} (${errMsg})`;
+        continue;
+      }
+
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        lastError = `${model} (empty response)`;
+        continue;
+      }
+
+      const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(cleanJson);
+      return {
+        title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : metadata.title,
+        summary: typeof parsed.summary === 'string' && parsed.summary.trim() ? parsed.summary.trim() : undefined,
+        detailedSummary:
+          typeof parsed.detailedSummary === 'string' && parsed.detailedSummary.trim()
+            ? parsed.detailedSummary.trim()
+            : undefined,
+        category: CATEGORY_IDS.includes(parsed.category) ? parsed.category : undefined,
+        tags: Array.isArray(parsed.tags) ? parsed.tags.map(String).slice(0, 5) : undefined,
+        takeaways: Array.isArray(parsed.takeaways) ? parsed.takeaways.map(String).slice(0, 5) : undefined,
+      };
+    } catch (err) {
+      lastError = `${model} (${err?.message || 'network/parse error'})`;
+    }
+  }
+
+  return { _error: lastError };
 }

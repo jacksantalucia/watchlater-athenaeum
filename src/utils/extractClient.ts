@@ -94,6 +94,8 @@ export function extractUrlsFromText(input: string): string[] {
 export async function extractMetadataSmart(rawUrl: string, note = ''): Promise<ExtractedMetadata> {
   const url = normalizeUrlClient(rawUrl);
 
+  let apiFailReason = '';
+
   // 1. Try Serverless / Local Dev API (/api/extract) first
   try {
     const res = await fetch('/api/extract', {
@@ -101,14 +103,18 @@ export async function extractMetadataSmart(rawUrl: string, note = ''): Promise<E
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url, note }),
     });
-    if (res.ok) {
+    const ct = res.headers.get('content-type') || '';
+    if (res.ok && ct.includes('application/json')) {
       const json = await res.json();
       if (json?.ok && json?.data) {
         return json.data as ExtractedMetadata;
       }
+      apiFailReason = json?.error || `API error (${res.status})`;
+    } else {
+      apiFailReason = `API ตอบกลับผิดรูปแบบ (HTTP ${res.status})`;
     }
-  } catch {
-    // Fallback to client-side extraction (e.g. GitHub Pages static mode)
+  } catch (err: any) {
+    apiFailReason = err?.message || 'ไม่สามารถเชื่อมต่อ /api/extract ได้';
   }
 
   // 2. Client-side graceful fallback (works even on pure static hosting)
@@ -179,5 +185,7 @@ export async function extractMetadataSmart(rawUrl: string, note = ''): Promise<E
     takeaways: [],
     notes: note,
     metadataStatus: title.includes('Saved Volume') ? 'partial' : 'complete',
+    aiPowered: false,
+    aiError: apiFailReason,
   };
 }

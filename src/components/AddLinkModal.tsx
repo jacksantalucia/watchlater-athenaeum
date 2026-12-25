@@ -355,7 +355,9 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
 
                 {!preview.aiPowered && (
                   <p className="text-[11px] text-[#CFC8BC] bg-[#151A26] border border-[#D6A85E]/25 rounded-lg px-3 py-2 leading-relaxed">
-                    ยังไม่ได้เปิดโหมด AI วิเคราะห์อัตโนมัติบนเซิร์ฟเวอร์ — เพิ่ม <code className="text-[#F0CFA0]">GEMINI_API_KEY</code> ใน Vercel Environment Variables เพื่อให้ AI ช่วยสรุปเนื้อหาและจัดหมวดอัตโนมัติเหมือนใน Antigravity
+                    {preview.aiError
+                      ? `โหมดพื้นฐาน (${preview.aiError})`
+                      : 'ยังไม่ได้เปิดโหมด AI วิเคราะห์อัตโนมัติบนเซิร์ฟเวอร์ — ตรวจสอบ GEMINI_API_KEY ใน Vercel แล้ว Redeploy'}
                   </p>
                 )}
 
