@@ -220,15 +220,15 @@ export const ShelfFilters: React.FC<ShelfFiltersProps> = ({
 
       {/* Single Clean Horizontal Shelf Carousel (Both Desktop & Mobile) */}
       <div className="relative group/shelf">
-        {/* Left Fade + Arrow */}
+        {/* Left Fade + Arrow (Desktop/Tablet only so it never blocks touch on mobile) */}
         {canScrollLeft && (
           <>
-            <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-12 sm:w-16 z-10 bg-gradient-to-r from-[#07080B] via-[#07080B]/85 to-transparent" />
+            <div className="hidden md:block pointer-events-none absolute left-0 top-0 bottom-0 w-16 z-10 bg-gradient-to-r from-[#07080B] via-[#07080B]/85 to-transparent" />
             <button
               type="button"
               onClick={() => scrollShelves('left')}
               aria-label="เลื่อนหมวดหมู่ไปทางซ้าย"
-              className="absolute left-0.5 sm:left-1 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#0E121B]/95 hover:bg-[#1A2132] border border-[#D6A85E]/45 text-[#F0CFA0] flex items-center justify-center shadow-[0_4px_20px_rgba(0,0,0,0.9)] transition-all cursor-pointer"
+              className="hidden md:flex absolute left-1 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#0E121B]/95 hover:bg-[#1A2132] border border-[#D6A85E]/45 text-[#F0CFA0] items-center justify-center shadow-[0_4px_20px_rgba(0,0,0,0.9)] transition-all cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
