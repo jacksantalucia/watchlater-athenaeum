@@ -193,14 +193,13 @@ async function fetchThumbnailAsInlinePart(thumbnailUrl) {
         Accept: 'image/*,*/*;q=0.8',
       },
       redirect: 'follow',
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(2800),
     });
     if (!res.ok) return null;
     const ct = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
     if (!ct.startsWith('image/') || ct === 'image/svg+xml') return null;
     const buf = Buffer.from(await res.arrayBuffer());
-    // Keep image payload lightweight (< 1.5 MB)
-    if (buf.length < 1500 || buf.length > 1_500_000) return null;
+    if (buf.length < 1500 || buf.length > 1_200_000) return null;
     return {
       inlineData: {
         mimeType: ct,
@@ -212,11 +211,11 @@ async function fetchThumbnailAsInlinePart(thumbnailUrl) {
   }
 }
 
-async function discoverLiveFlashModels(apiKey) {
+export async function discoverLiveFlashModels(apiKey) {
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
-      { signal: AbortSignal.timeout(5000) }
+      { signal: AbortSignal.timeout(3500) }
     );
     if (!res.ok) return [];
     const data = await res.json();
@@ -226,11 +225,10 @@ async function discoverLiveFlashModels(apiKey) {
           Array.isArray(m.supportedGenerationMethods) &&
           m.supportedGenerationMethods.includes('generateContent') &&
           /gemini.*flash/i.test(m.name || '') &&
-          !/audio|tts|image|embedding|aqa|robotics/i.test(m.name || '')
+          !/audio|tts|image|embedding|aqa|robotics|computer-use|exp/i.test(m.name || '')
       )
       .map((m) => String(m.name).replace(/^models\//, ''));
-    // Prefer newest version numbers first
-    return models.sort((a, b) => b.localeCompare(a)).slice(0, 4);
+    return models.sort((a, b) => b.localeCompare(a)).slice(0, 6);
   } catch {
     return [];
   }
@@ -241,32 +239,32 @@ export async function enrichWithGemini(metadata, userNote = '') {
   if (!apiKey) return { _error: 'ไม่พบ GEMINI_API_KEY ใน Environment Variables' };
 
   const categoryList = CATEGORIES.map((c) => `${c.id} (${c.name} / ${c.nameTh})`).join(', ');
-  const contentSnippet = String(metadata.sourceContent || metadata.description || '').slice(0, 6000);
+  const contentSnippet = String(metadata.sourceContent || metadata.description || '').slice(0, 4500);
 
-  const prompt = `You are a world-class editorial curator for a personal Knowledge Library ("WatchLater Athenaeum").
-Analyze this saved video/post/article using ALL available signals: the Title, Author/Channel, Transcript or Article Body, User Note, AND the attached cover thumbnail image (if provided — read any text, logos, diagrams, or visual subjects shown on the thumbnail!).
+  const prompt = `You are an editorial curator for a personal Knowledge Library ("WatchLater Athenaeum").
+Analyze this saved link using ALL available signals: Title, Author/Channel, Transcript or Article Body, User Note, AND the attached cover thumbnail image (read any text, logos, or visuals on the cover!).
 
-CRITICAL RULES:
-- COMPLETELY IGNORE sponsor segments, affiliate links (e.g., Shopee, Hostinger, gear lists, donation links, contact info, channel promo boilerplate) and generic platform slogans (e.g., "Enjoy the videos and music you love"). Never include them in summary or takeaways.
-- Write natural, insightful, editorial-grade Thai (keep technical terms in English where natural, e.g., Front-End, AI Agents, Neural Network, 3D Web).
-- If no transcript was available and the description is empty or mostly links, rely thoughtfully on the Title, Channel specialty, and visual details from the thumbnail image — and be honest without inventing fabricated facts.
+RULES:
+- COMPLETELY IGNORE sponsor segments, affiliate links (Shopee, Hostinger, gear lists, donations, contacts) and generic platform slogans ("Enjoy the videos and music you love").
+- Write clear, natural Thai (keep technical terms in English where natural, e.g. Front-End, AI Agents, 3D Web).
+- Be accurate and never fabricate facts not supported by the title, channel, content, or thumbnail.
 
-Return ONLY valid JSON (no markdown fences) with keys:
-- "title": clean concise title (keep original language if clear, strip clickbait spam or platform suffixes like "| YouTube")
-- "summary": concise, engaging 1-2 sentence overview in Thai (max 210 chars) for the library card preview
-- "detailedSummary": well-structured Thai content summary (2-3 crisp paragraphs, ~350-750 chars) explaining what the video/post/article teaches or showcases
-- "category": one of [${categoryList}] — return ONLY the exact category id string
-- "tags": array of 3 to 4 clean, specific topic tags (never generic tags like "Video" or sponsor names)
-- "takeaways": array of 3 to 4 crisp Thai bullet points summarizing the core insights or highlights
+Return ONLY valid JSON with keys:
+- "title": clean concise title (strip platform suffixes like "| YouTube")
+- "summary": concise 1-2 sentence Thai overview (max 200 chars)
+- "detailedSummary": 2-3 crisp Thai paragraphs (~300-650 chars) explaining what the video/post/article teaches or showcases
+- "category": exact id from [${categoryList}]
+- "tags": array of 3-4 clean topic tags
+- "takeaways": array of 3-4 concise Thai bullet points
 
 Input:
 URL: ${metadata.url}
 Platform: ${metadata.platform} (${metadata.contentType})
-Raw Title: ${metadata.title}
-Author / Channel: ${metadata.author || 'Unknown'}
+Title: ${metadata.title}
+Author: ${metadata.author || 'Unknown'}
 Duration: ${metadata.duration || 'Unknown'}
-Raw Description: ${(metadata.description || '').slice(0, 1500)}
-Extracted Transcript / Article Content: ${contentSnippet}
+Description: ${(metadata.description || '').slice(0, 1000)}
+Content: ${contentSnippet}
 User Note: ${userNote || ''}`;
 
   const parts = [{ text: prompt }];
@@ -276,13 +274,22 @@ User Note: ${userNote || ''}`;
   }
 
   const tried = new Set();
-  const initialModels = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
+  const initialModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
   const errors = [];
 
   async function tryModel(model) {
     if (!model || tried.has(model)) return null;
     tried.add(model);
     try {
+      const generationConfig = {
+        responseMimeType: 'application/json',
+        temperature: 0.25,
+      };
+      // Disable heavy thinking tokens on 2.5 models for ultra-fast ~2s response
+      if (/2\.5|3\./.test(model)) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
@@ -290,9 +297,9 @@ User Note: ${userNote || ''}`;
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts }],
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.25 },
+            generationConfig,
           }),
-          signal: AbortSignal.timeout(18000),
+          signal: AbortSignal.timeout(9000),
         }
       );
 
@@ -319,6 +326,7 @@ User Note: ${userNote || ''}`;
       const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
       const parsed = JSON.parse(cleanJson);
       return {
+        model,
         title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : metadata.title,
         summary: typeof parsed.summary === 'string' && parsed.summary.trim() ? parsed.summary.trim() : undefined,
         detailedSummary:
@@ -340,9 +348,8 @@ User Note: ${userNote || ''}`;
     if (result) return result;
   }
 
-  // Auto-discover any live Flash models on this API key if hardcoded names changed
   const discovered = await discoverLiveFlashModels(apiKey);
-  for (const model of discovered) {
+  for (const model of discovered.slice(0, 2)) {
     const result = await tryModel(model);
     if (result) return result;
   }

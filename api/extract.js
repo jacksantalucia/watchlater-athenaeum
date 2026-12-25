@@ -1,3 +1,4 @@
+import { discoverLiveFlashModels } from '../scripts/lib/classifier.mjs';
 import { extractLinkMetadata } from '../scripts/lib/extractor.mjs';
 
 export default async function handler(req, res) {
@@ -10,12 +11,18 @@ export default async function handler(req, res) {
     return;
   }
 
-  // Quick health check: GET /api/extract
+  // Quick health check: GET /api/extract (add ?diag=1 to list live flash models)
   if (req.method === 'GET') {
+    const hasGeminiKey = Boolean(process.env.GEMINI_API_KEY);
+    const showDiag = String(req.url || '').includes('diag=1');
+    const flashModels = hasGeminiKey && showDiag
+      ? await discoverLiveFlashModels(process.env.GEMINI_API_KEY)
+      : undefined;
     res.status(200).json({
       ok: true,
       service: 'watchlater-extract',
-      hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
+      hasGeminiKey,
+      ...(flashModels ? { flashModels } : {}),
     });
     return;
   }

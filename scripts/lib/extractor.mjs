@@ -358,7 +358,7 @@ function extractMetaFromHtml(html, baseUrl) {
   };
 }
 
-async function fetchJsonSafe(url, timeoutMs = 6500) {
+async function fetchJsonSafe(url, timeoutMs = 4000) {
   try {
     const res = await fetch(url, {
       headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
@@ -372,7 +372,7 @@ async function fetchJsonSafe(url, timeoutMs = 6500) {
   }
 }
 
-async function fetchHtmlSafe(url, timeoutMs = 9500, maxBytes = 1800000) {
+async function fetchHtmlSafe(url, timeoutMs = 4500, maxBytes = 1500000) {
   try {
     const res = await fetch(url, {
       headers: {
@@ -482,8 +482,8 @@ export async function extractLinkMetadata(rawUrl, options = {}) {
       thumbnail = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
     }
     const [oembed, htmlRes] = await Promise.all([
-      fetchJsonSafe(`https://www.youtube.com/oembed?url=${encodeURIComponent(workingUrl)}&format=json`),
-      fetchHtmlSafe(workingUrl, 9500, 2200000),
+      fetchJsonSafe(`https://www.youtube.com/oembed?url=${encodeURIComponent(workingUrl)}&format=json`, 3500),
+      fetchHtmlSafe(workingUrl, 4000, 1800000),
     ]);
 
     if (oembed) {
