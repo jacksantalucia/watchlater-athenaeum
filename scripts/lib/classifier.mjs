@@ -274,7 +274,12 @@ User Note: ${userNote || ''}`;
   }
 
   const tried = new Set();
-  const initialModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
+  const initialModels = [
+    'gemini-flash-lite-latest',
+    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
+    'gemini-flash-latest',
+  ];
   const errors = [];
 
   async function tryModel(model) {
@@ -285,10 +290,6 @@ User Note: ${userNote || ''}`;
         responseMimeType: 'application/json',
         temperature: 0.25,
       };
-      // Disable heavy thinking tokens on 2.5 models for ultra-fast ~2s response
-      if (/2\.5|3\./.test(model)) {
-        generationConfig.thinkingConfig = { thinkingBudget: 0 };
-      }
 
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -299,7 +300,7 @@ User Note: ${userNote || ''}`;
             contents: [{ parts }],
             generationConfig,
           }),
-          signal: AbortSignal.timeout(9000),
+          signal: AbortSignal.timeout(15000),
         }
       );
 
