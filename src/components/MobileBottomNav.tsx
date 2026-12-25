@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Home, Plus, SlidersHorizontal, Star } from 'lucide-react';
+import { CheckCircle2, Clock, Home, Plus, Star } from 'lucide-react';
 import type { StatusFilter } from './ShelfFilters';
 
 interface MobileBottomNavProps {
@@ -10,7 +10,6 @@ interface MobileBottomNavProps {
   onGoHome: () => void;
   onSelectStatus: (status: StatusFilter) => void;
   onOpenAdd: () => void;
-  onOpenGuide: () => void;
 }
 
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
@@ -21,7 +20,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   onGoHome,
   onSelectStatus,
   onOpenAdd,
-  onOpenGuide,
 }) => {
   const isHome = statusFilter === 'all' && !hasActiveCategory;
 
@@ -94,14 +92,16 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <span className="text-[10px] font-medium">โปรด</span>
         </button>
 
-        {/* Agent & Vault */}
+        {/* Watched */}
         <button
           type="button"
-          onClick={onOpenGuide}
-          className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[#8F877A] hover:text-[#F0CFA0] transition-colors cursor-pointer"
+          onClick={() => onSelectStatus('watched')}
+          className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
+            statusFilter === 'watched' ? 'text-emerald-300' : 'text-[#8F877A]'
+          }`}
         >
-          <SlidersHorizontal className="w-5 h-5" strokeWidth={1.7} />
-          <span className="text-[10px] font-medium">Vault</span>
+          <CheckCircle2 className="w-5 h-5" strokeWidth={statusFilter === 'watched' ? 2.2 : 1.7} />
+          <span className="text-[10px] font-medium">ดูแล้ว</span>
         </button>
       </div>
     </nav>

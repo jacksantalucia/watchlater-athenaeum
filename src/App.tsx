@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookMarked, Plus, RotateCcw, Sparkles } from 'lucide-react';
 import { AddLinkModal } from './components/AddLinkModal';
-import { AgentGuideModal } from './components/AgentGuideModal';
 import { CinematicHero } from './components/CinematicHero';
 import { DetailModal } from './components/DetailModal';
 import { MediaCard } from './components/MediaCard';
@@ -40,7 +39,6 @@ export function App() {
   // Modals
   const [activeItem, setActiveItem] = useState<LibraryItem | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
   const [sharedInitial, setSharedInitial] = useState<{ url: string; note: string }>({
     url: '',
     note: '',
@@ -150,27 +148,6 @@ export function App() {
     });
   };
 
-  const handleClearDemos = () => {
-    const demos = items.filter((i) => i.isDemo);
-    for (const d of demos) recordDeletedId(d.id);
-    const next = items.filter((i) => !i.isDemo);
-    commitItems(next);
-    showToast(`ล้างรายการตัวอย่าง ${demos.length} รายการเรียบร้อยแล้ว`);
-  };
-
-  const handleImportItems = (imported: LibraryItem[]) => {
-    const map = new Map<string, LibraryItem>();
-    for (const it of items) map.set(normalizeUrlClient(it.url), it);
-    for (const it of imported) {
-      if (it?.url) map.set(normalizeUrlClient(it.url), it);
-    }
-    const next = Array.from(map.values()).sort(
-      (a, b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()
-    );
-    commitItems(next);
-    showToast(`ซิงก์ข้อมูลนำเข้า ${imported.length} รายการเรียบร้อยแล้ว`);
-  };
-
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const it of items) {
@@ -254,7 +231,6 @@ export function App() {
           setSharedInitial({ url: '', note: '' });
           setAddOpen(true);
         }}
-        onOpenGuide={() => setGuideOpen(true)}
       />
 
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 pt-4 sm:pt-8 pb-28 md:pb-20">
@@ -396,15 +372,8 @@ export function App() {
             <span className="text-[#4F4A43]">|</span>
             <span>Curated Personal Knowledge Archive</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="hidden sm:flex items-center gap-4">
             <span>กด ⌘K หรือ / เพื่อค้นหาทันที</span>
-            <button
-              type="button"
-              onClick={() => setGuideOpen(true)}
-              className="text-[#D6A85E] hover:underline cursor-pointer"
-            >
-              วิธีเชื่อมต่อ Agent & Deploy
-            </button>
           </div>
         </div>
       </footer>
@@ -426,15 +395,6 @@ export function App() {
         onAddItems={handleAddItems}
       />
 
-      <AgentGuideModal
-        open={guideOpen}
-        onClose={() => setGuideOpen(false)}
-        items={items}
-        syncMode={syncMode}
-        onImportItems={handleImportItems}
-        onClearDemos={handleClearDemos}
-      />
-
       {/* Mobile Thumb-Friendly Bottom Dock */}
       <MobileBottomNav
         statusFilter={statusFilter}
@@ -453,7 +413,6 @@ export function App() {
           setSharedInitial({ url: '', note: '' });
           setAddOpen(true);
         }}
-        onOpenGuide={() => setGuideOpen(true)}
       />
 
       {/* Toast Notification */}

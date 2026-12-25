@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { BookOpen, Plus, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { BookOpen, Plus, Search, Sparkles, X } from 'lucide-react';
 import type { SyncMode } from '../utils/storage';
 
 interface NavbarProps {
@@ -9,7 +9,6 @@ interface NavbarProps {
   unwatchedCount: number;
   syncMode: SyncMode;
   onOpenAdd: () => void;
-  onOpenGuide: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -19,7 +18,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   unwatchedCount,
   syncMode,
   onOpenAdd,
-  onOpenGuide,
 }) => {
   const desktopInputRef = useRef<HTMLInputElement>(null);
 
@@ -130,16 +128,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               ทั้งหมด <strong className="font-mono-archival text-[#F4EFE6]">{totalCount}</strong>
             </span>
           </div>
-
-          <button
-            type="button"
-            onClick={onOpenGuide}
-            className="h-10 px-3.5 rounded-full bg-[#121620] hover:bg-[#191F2D] border border-[#F4EFE6]/10 hover:border-[#D6A85E]/35 text-[#D5CEC2] text-xs font-medium inline-flex items-center gap-2 transition-all cursor-pointer"
-            title="Agent Guide, Sync & Vault Settings"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#D6A85E]" />
-            <span>Agent &amp; Vault</span>
-          </button>
 
           <button
             type="button"
