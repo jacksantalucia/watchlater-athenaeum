@@ -64,7 +64,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
                 <span className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono-archival tracking-wider uppercase bg-[#D6A85E]/12 text-[#E6C285] border border-[#D6A85E]/25">
                   <Sparkles className="w-2.5 h-2.5" />
-                  {syncMode === 'local-disk' ? 'Live Sync' : 'Archive'}
+                  {syncMode === 'supabase-cloud'
+                    ? 'Cloud Sync'
+                    : syncMode === 'local-disk'
+                      ? 'Live Sync'
+                      : 'Archive'}
                 </span>
               </div>
               <p className="text-[8.5px] sm:text-[10px] font-mono-archival tracking-[0.22em] sm:tracking-[0.26em] uppercase text-[#9E9484] mt-0.5 sm:mt-1 truncate">

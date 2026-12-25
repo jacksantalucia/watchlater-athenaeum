@@ -10,6 +10,53 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const LIBRARY_PATH = path.join(ROOT, 'public', 'data', 'library.json');
 const COVERS_DIR = path.join(ROOT, 'public', 'covers');
+const SUPABASE_URL = (process.env.VITE_SUPABASE_URL || 'https://ohxfvzjtyfrsnxfwzrbd.supabase.co').replace(/\/$/, '');
+const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_8Z38anaxFVV7mtOnZ6XQzg_BzmW64na';
+
+async function syncItemsToSupabase(items) {
+  if (!SUPABASE_URL || !SUPABASE_KEY || !items?.length) return;
+  try {
+    const rows = items.map((item) => ({
+      id: item.id,
+      user_id: null,
+      catalogue_id: item.catalogueId || 'VOL. 001',
+      url: item.url,
+      platform: item.platform || 'web',
+      content_type: item.contentType || 'Article',
+      domain: item.domain || '',
+      title: item.title,
+      summary: item.summary || '',
+      detailed_summary: item.detailedSummary || '',
+      source_content: String(item.sourceContent || '').slice(0, 4500),
+      author: item.author || '',
+      thumbnail: item.thumbnail || '',
+      embed_url: item.embedUrl || '',
+      category: item.category || 'general-archive',
+      tags: Array.isArray(item.tags) ? item.tags : [],
+      takeaways: Array.isArray(item.takeaways) ? item.takeaways : [],
+      notes: item.notes || '',
+      duration: item.duration || '',
+      status: item.status || 'unwatched',
+      is_favorite: Boolean(item.isFavorite),
+      is_featured: Boolean(item.isFeatured),
+      added_via: item.addedVia || 'agent',
+      added_at: item.addedAt || new Date().toISOString(),
+      updated_at: item.updatedAt || new Date().toISOString(),
+    }));
+    await fetch(`${SUPABASE_URL}/rest/v1/library_items?on_conflict=id`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify(rows),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    // non-fatal if offline
+  }
+}
 
 function parseArgs(argv) {
   const args = { urls: [], flags: {} };
@@ -134,6 +181,7 @@ async function main() {
       results.push(upsertItem(lib, entry));
     }
     await saveLibrary(lib);
+    await syncItemsToSupabase(results.map((r) => r.item));
     console.log(JSON.stringify({ ok: true, count: results.length, results }, null, 2));
     return;
   }
@@ -186,6 +234,7 @@ async function main() {
     results.push(upsertItem(lib, { ...entry, addedVia: flags.via || 'agent' }));
   }
   await saveLibrary(lib);
+  await syncItemsToSupabase(results.map((r) => r.item));
   console.log(JSON.stringify({ ok: true, libraryPath: LIBRARY_PATH, results }, null, 2));
 }
 

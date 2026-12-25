@@ -19,8 +19,9 @@ import { extractUrlsFromText } from './utils/extractClient';
 import {
   loadLibrary,
   normalizeUrlClient,
-  persistLibrary,
-  recordDeletedId,
+  syncAddItems,
+  syncDeleteItem,
+  syncUpdateItem,
   type SyncMode,
 } from './utils/storage';
 
@@ -53,17 +54,31 @@ export function App() {
     }, 3200);
   };
 
-  // Load initial library
+  // Load initial library & silently refresh from Supabase when returning to tab/window
   useEffect(() => {
     let mounted = true;
-    loadLibrary().then(({ items: loaded, syncMode: mode }) => {
-      if (!mounted) return;
-      setItems(loaded);
-      setSyncMode(mode);
-      setLoading(false);
-    });
+    const refresh = () => {
+      loadLibrary().then(({ items: loaded, syncMode: mode }) => {
+        if (!mounted) return;
+        setItems(loaded);
+        setSyncMode(mode);
+        setLoading(false);
+      });
+    };
+
+    refresh();
+
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') {
+        refresh();
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
     return () => {
       mounted = false;
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
     };
   }, []);
 
@@ -91,44 +106,51 @@ export function App() {
     }
   }, []);
 
-  const commitItems = (next: LibraryItem[]) => {
-    setItems(next);
-    void persistLibrary(next, syncMode);
-  };
-
   const handleAddItems = (incoming: LibraryItem[]) => {
     const map = new Map<string, LibraryItem>();
     for (const item of items) {
       map.set(normalizeUrlClient(item.url), item);
     }
     let addedCount = 0;
+    const normalizedIncoming: LibraryItem[] = [];
     for (const item of incoming) {
       const key = normalizeUrlClient(item.url);
-      if (!map.has(key)) addedCount++;
-      map.set(key, item);
+      const existing = map.get(key);
+      if (!existing) addedCount++;
+      const mergedItem: LibraryItem = existing
+        ? { ...existing, ...item, id: existing.id, catalogueId: existing.catalogueId, addedAt: existing.addedAt }
+        : item;
+      map.set(key, mergedItem);
+      normalizedIncoming.push(mergedItem);
     }
     const next = Array.from(map.values()).sort(
       (a, b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()
     );
-    commitItems(next);
+    setItems(next);
+    void syncAddItems(normalizedIncoming, next, syncMode).then((ok) => {
+      if (!ok && syncMode === 'supabase-cloud') {
+        showToast('บันทึกในเครื่องแล้ว (กำลังรอซิงก์ขึ้นคลาวด์)');
+      }
+    });
     showToast(
       addedCount > 1
-        ? `บันทึกและจัดหมวดหมู่ ${addedCount} รายการเรียบร้อยแล้ว`
-        : `บันทึกลงชั้น "${getCategoryMeta(incoming[0].category).nameTh}" เรียบร้อยแล้ว`
+        ? `บันทึกและซิงก์ขึ้นคลาวด์ ${addedCount} รายการเรียบร้อยแล้ว`
+        : `บันทึกลงชั้น "${getCategoryMeta(incoming[0].category).nameTh}" และซิงก์แล้ว`
     );
   };
 
   const handleUpdateItem = (updated: LibraryItem) => {
     const next = items.map((it) => (it.id === updated.id ? updated : it));
-    commitItems(next);
+    setItems(next);
     setActiveItem((curr) => (curr?.id === updated.id ? updated : curr));
+    void syncUpdateItem(updated, next, syncMode);
   };
 
   const handleDeleteItem = (id: string) => {
-    recordDeletedId(id);
     const next = items.filter((it) => it.id !== id);
-    commitItems(next);
-    showToast('ลบรายการออกจากห้องสมุดแล้ว');
+    setItems(next);
+    void syncDeleteItem(id, next, syncMode);
+    showToast('ลบรายการออกจากคลังและซิงก์แล้ว');
   };
 
   const handleToggleWatched = (item: LibraryItem) => {
