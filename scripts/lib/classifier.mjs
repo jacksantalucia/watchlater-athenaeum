@@ -234,6 +234,16 @@ export async function discoverLiveFlashModels(apiKey) {
   }
 }
 
+function parseDataUrlToInlinePart(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return null;
+  const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!match) return null;
+  const mimeType = match[1].toLowerCase();
+  const data = match[2];
+  if (!data || data.length > 3_500_000) return null;
+  return { inlineData: { mimeType, data } };
+}
+
 export async function enrichWithGemini(metadata, userNote = '') {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return { _error: 'ไม่พบ GEMINI_API_KEY ใน Environment Variables' };
@@ -251,6 +261,7 @@ RULES:
 
 Return ONLY valid JSON with keys:
 - "title": clean concise title (strip platform suffixes like "| YouTube")
+- "author": creator/channel/page name if visible (especially from screenshot) or empty string if unknown
 - "summary": concise 1-2 sentence Thai overview (max 200 chars)
 - "detailedSummary": 2-3 crisp Thai paragraphs (~300-650 chars) explaining what the video/post/article teaches or showcases
 - "category": exact id from [${categoryList}]
@@ -267,11 +278,30 @@ Description: ${(metadata.description || '').slice(0, 1000)}
 Content: ${contentSnippet}
 User Note: ${userNote || ''}`;
 
-  const parts = [{ text: prompt }];
-  const imagePart = await fetchThumbnailAsInlinePart(metadata.remoteThumbnail || metadata.thumbnail);
-  if (imagePart) {
-    parts.push(imagePart);
+  const screenshotPart = parseDataUrlToInlinePart(metadata.screenshotDataUrl);
+  const promptText = screenshotPart
+    ? `${prompt}\n\nIMPORTANT: The user attached a screenshot of this post/video. Carefully read ALL visible text, captions, creator/page name, overlays, and visual details in the screenshot to write an accurate title, author, Thai summary, detailed content breakdown, key takeaways, category, and tags.`
+    : prompt;
+
+  const baseParts = [{ text: promptText }];
+  if (screenshotPart) {
+    baseParts.push(screenshotPart);
   }
+  const imagePart = screenshotPart
+    ? null
+    : await fetchThumbnailAsInlinePart(metadata.remoteThumbnail || metadata.thumbnail);
+  if (imagePart) {
+    baseParts.push(imagePart);
+  }
+
+  const youtubeVideoPart = metadata.youtubeWatchUrl
+    ? { fileData: { fileUri: metadata.youtubeWatchUrl } }
+    : null;
+
+  const isSparseContent =
+    !screenshotPart &&
+    (metadata.metadataStatus === 'partial' ||
+      (!metadata.sourceContent && (!metadata.description || metadata.description.length < 40)));
 
   const tried = new Set();
   const initialModels = [
@@ -282,13 +312,33 @@ User Note: ${userNote || ''}`;
   ];
   const errors = [];
 
-  async function tryModel(model) {
-    if (!model || tried.has(model)) return null;
-    tried.add(model);
+  function parseJsonFromResponse(rawText) {
+    const stripped = String(rawText || '')
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/```$/i, '')
+      .trim();
     try {
-      const generationConfig = {
-        responseMimeType: 'application/json',
-        temperature: 0.25,
+      return JSON.parse(stripped);
+    } catch {
+      const start = stripped.indexOf('{');
+      const end = stripped.lastIndexOf('}');
+      if (start !== -1 && end > start) {
+        return JSON.parse(stripped.slice(start, end + 1));
+      }
+      throw new Error('Invalid JSON response');
+    }
+  }
+
+  async function callGemini(model, parts, { useSearch = false, timeoutMs = 18000 } = {}) {
+    try {
+      const body = {
+        contents: [{ parts }],
+        generationConfig: {
+          temperature: 0.25,
+          ...(useSearch ? {} : { responseMimeType: 'application/json' }),
+        },
+        ...(useSearch ? { tools: [{ google_search: {} }] } : {}),
       };
 
       const res = await fetch(
@@ -296,11 +346,8 @@ User Note: ${userNote || ''}`;
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig,
-          }),
-          signal: AbortSignal.timeout(15000),
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(timeoutMs),
         }
       );
 
@@ -313,22 +360,25 @@ User Note: ${userNote || ''}`;
         } catch {
           // keep status
         }
-        errors.push(`${model}: ${errMsg}`);
+        errors.push(`${model}${useSearch ? '+search' : ''}: ${errMsg}`);
         return null;
       }
 
       const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const rawText = (data?.candidates?.[0]?.content?.parts || [])
+        .map((p) => p.text || '')
+        .join('\n')
+        .trim();
       if (!rawText) {
         errors.push(`${model}: empty response`);
         return null;
       }
 
-      const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      const parsed = JSON.parse(cleanJson);
+      const parsed = parseJsonFromResponse(rawText);
       return {
         model,
         title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : metadata.title,
+        author: typeof parsed.author === 'string' && parsed.author.trim() ? parsed.author.trim() : undefined,
         summary: typeof parsed.summary === 'string' && parsed.summary.trim() ? parsed.summary.trim() : undefined,
         detailedSummary:
           typeof parsed.detailedSummary === 'string' && parsed.detailedSummary.trim()
@@ -344,14 +394,48 @@ User Note: ${userNote || ''}`;
     }
   }
 
+  // Strategy A: For YouTube videos without extracted transcript, let Gemini WATCH the YouTube video directly!
+  if (youtubeVideoPart && !metadata.sourceContent) {
+    const ytParts = [
+      youtubeVideoPart,
+      {
+        text: `${prompt}\n\nIMPORTANT: You have been given the actual YouTube video directly. Watch and listen to the spoken content and visuals inside the video, then write a deeply accurate, rich Thai summary and key takeaways of what is ACTUALLY taught or shown inside the video.`,
+      },
+    ];
+    for (const model of ['gemini-flash-lite-latest', 'gemini-3.8-flash']) {
+      const watched = await callGemini(model, ytParts, { timeoutMs: 26000 });
+      if (watched) return watched;
+    }
+  }
+
+  // Strategy B: For login-walled / sparse social links (FB / IG / Threads / TikTok), try Gemini with Google Search Grounding first!
+  if (isSparseContent && !youtubeVideoPart) {
+    const searchParts = [
+      {
+        text: `${prompt}\n\nIMPORTANT: The webpage blocked direct metadata scraping. Use Google Search to look up the URL, creator handle, or post topic if publicly indexed, then output ONLY valid raw JSON (no markdown fences).`,
+      },
+      ...(imagePart ? [imagePart] : []),
+    ];
+    const grounded = await callGemini('gemini-flash-lite-latest', searchParts, {
+      useSearch: true,
+      timeoutMs: 16000,
+    });
+    if (grounded) return grounded;
+  }
+
+  // Strategy C: Fast standard Multimodal (Text + Thumbnail Vision) fallback
   for (const model of initialModels) {
-    const result = await tryModel(model);
+    if (tried.has(model)) continue;
+    tried.add(model);
+    const result = await callGemini(model, baseParts, { timeoutMs: 14000 });
     if (result) return result;
   }
 
   const discovered = await discoverLiveFlashModels(apiKey);
   for (const model of discovered.slice(0, 2)) {
-    const result = await tryModel(model);
+    if (tried.has(model)) continue;
+    tried.add(model);
+    const result = await callGemini(model, baseParts, { timeoutMs: 14000 });
     if (result) return result;
   }
 

@@ -1,19 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
   FileText,
+  ImagePlus,
   Layers,
   Link2,
   Loader2,
   Plus,
   Sparkles,
+  Trash2,
   Wand2,
   X,
 } from 'lucide-react';
 import { CATEGORIES } from '../data/categories';
 import type { CategoryId, ExtractedMetadata, LibraryItem } from '../types/library';
-import { extractMetadataSmart, extractUrlsFromText } from '../utils/extractClient';
+import {
+  compressImageFileToDataUrl,
+  extractMetadataSmart,
+  extractUrlsFromText,
+} from '../utils/extractClient';
 import { createItemId, generateNextCatalogueId, normalizeUrlClient } from '../utils/storage';
 import { EditorialCover, PlatformBadge } from './PlatformBadge';
 
@@ -37,7 +43,9 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
   const [mode, setMode] = useState<'single' | 'batch'>('single');
   const [urlInput, setUrlInput] = useState(initialUrl);
   const [noteInput, setNoteInput] = useState(initialNote);
+  const [screenshotDataUrl, setScreenshotDataUrl] = useState('');
   const [batchText, setBatchText] = useState('');
+  const screenshotInputRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -69,6 +77,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
       setPreview(null);
       setUrlInput('');
       setNoteInput('');
+      setScreenshotDataUrl('');
       setDetailedSummary('');
       setTakeawaysText('');
       setBatchText('');
@@ -80,7 +89,30 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
 
   if (!open) return null;
 
-  async function handleFetchPreview(targetUrl = urlInput, targetNote = noteInput) {
+  async function handleSelectScreenshot(file: File | null | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('กรุณาเลือกไฟล์รูปภาพ (JPG, PNG, WebP)');
+      return;
+    }
+    setError('');
+    try {
+      const compressed = await compressImageFileToDataUrl(file);
+      setScreenshotDataUrl(compressed);
+      // If a URL is already pasted, automatically analyze with the screenshot right away!
+      if (urlInput.trim()) {
+        void handleFetchPreview(urlInput, noteInput, compressed);
+      }
+    } catch (err: any) {
+      setError(err?.message || 'ไม่สามารถอ่านรูปภาพนี้ได้');
+    }
+  }
+
+  async function handleFetchPreview(
+    targetUrl = urlInput,
+    targetNote = noteInput,
+    targetScreenshot = screenshotDataUrl
+  ) {
     const raw = targetUrl.trim();
     if (!raw) {
       setError('กรุณาวางลิงก์จาก YouTube, TikTok, IG, Facebook, Threads, X หรือเว็บไซต์ก่อนครับ');
@@ -100,7 +132,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
     setError('');
     setLoading(true);
     try {
-      const data = await extractMetadataSmart(clean, mergedNote);
+      const data = await extractMetadataSmart(clean, mergedNote, targetScreenshot);
       setPreview(data);
       setTitle(data.title);
       setSummary(data.summary);
@@ -125,7 +157,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
     if (!meta) {
       setLoading(true);
       try {
-        meta = await extractMetadataSmart(urlInput.trim(), noteInput.trim());
+        meta = await extractMetadataSmart(urlInput.trim(), noteInput.trim(), screenshotDataUrl);
       } catch (err: any) {
         setError(err?.message || 'ดึงข้อมูลไม่สำเร็จ');
         setLoading(false);
@@ -351,8 +383,71 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
                 value={noteInput}
                 onChange={(e) => setNoteInput(e.target.value)}
                 placeholder="เช่น คลิปสอนจัดแสง Cinema หรือเทคนิคเขียน Prompt..."
-                className="w-full h-10 px-4 rounded-xl bg-[#0C0F17] border border-[#F4EFE6]/10 text-sm text-[#F4EFE6] placeholder:text-[#686259] focus:outline-none focus:border-[#D6A85E]/50"
+                className="w-full h-10 px-4 rounded-xl bg-[#0C0F17] border border-[#F4EFE6]/10 text-[16px] sm:text-sm text-[#F4EFE6] placeholder:text-[#686259] focus:outline-none focus:border-[#D6A85E]/50"
               />
+            </div>
+
+            {/* Optional Screenshot Upload for Locked Social Posts (FB / IG / Threads / TikTok) */}
+            <div className="space-y-1.5">
+              <label className="block text-xs text-[#A39B8F]">
+                แนบภาพแคปหน้าจอ (แนะนำสำหรับโพสต์ Facebook / IG / Threads ที่โดนล็อก — AI จะอ่านข้อความในภาพและใช้เป็นปกให้อัตโนมัติ)
+              </label>
+              <input
+                ref={screenshotInputRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  void handleSelectScreenshot(file);
+                  e.target.value = '';
+                }}
+                className="hidden"
+              />
+              {screenshotDataUrl ? (
+                <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#0D111A] border border-[#D6A85E]/35">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={screenshotDataUrl}
+                      alt="Screenshot preview"
+                      className="w-16 h-12 rounded-lg object-cover border border-[#F4EFE6]/12 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-[#F0CFA0] truncate">
+                        แนบภาพแคปหน้าจอแล้ว
+                      </p>
+                      <p className="text-[11px] text-[#9C968B]">
+                        Gemini Vision จะอ่านเนื้อหาจากภาพนี้โดยตรง
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => screenshotInputRef.current?.click()}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#161C29] hover:bg-[#1E2638] text-[11px] text-[#D8D1C5] cursor-pointer"
+                    >
+                      เปลี่ยนรูป
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setScreenshotDataUrl('')}
+                      aria-label="ลบภาพแคปหน้าจอ"
+                      className="p-1.5 rounded-lg text-[#9C968B] hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => screenshotInputRef.current?.click()}
+                  className="w-full py-3 px-4 rounded-xl border border-dashed border-[#D6A85E]/30 hover:border-[#D6A85E]/60 bg-[#0C0F17]/80 hover:bg-[#111623] text-xs text-[#C9C1B4] hover:text-[#F0CFA0] flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <ImagePlus className="w-4 h-4 text-[#D6A85E]" />
+                  <span>แตะเพื่อเลือกรูปแคปหน้าจอจากมือถือ / คอม ให้ AI อ่านและสรุป</span>
+                </button>
+              )}
             </div>
 
             {/* Live Extracted Preview Card */}

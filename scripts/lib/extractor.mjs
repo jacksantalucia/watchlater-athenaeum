@@ -27,6 +27,9 @@ const GENERIC_BLOCKED_TITLES = [
 const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
 
+const PREVIEW_BOT_UA =
+  'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
+
 export function normalizeUrl(rawUrl) {
   const trimmed = String(rawUrl || '').trim();
   if (!trimmed) throw new Error('Empty URL');
@@ -372,11 +375,11 @@ async function fetchJsonSafe(url, timeoutMs = 4000) {
   }
 }
 
-async function fetchHtmlSafe(url, timeoutMs = 4500, maxBytes = 1500000) {
+async function fetchHtmlSafe(url, timeoutMs = 4500, maxBytes = 1500000, userAgent = BROWSER_UA) {
   try {
     const res = await fetch(url, {
       headers: {
-        'User-Agent': BROWSER_UA,
+        'User-Agent': userAgent,
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'th,en-US;q=0.9,en;q=0.8',
       },
@@ -460,7 +463,7 @@ function buildFallbackTitle(urlStr, platformInfo, userNote = '') {
 }
 
 export async function extractLinkMetadata(rawUrl, options = {}) {
-  const { userNote = '', cacheCoverDir = null, useGemini = true } = options;
+  const { userNote = '', screenshotDataUrl = '', cacheCoverDir = null, useGemini = true } = options;
   const normalizedUrl = normalizeUrl(rawUrl);
   let workingUrl = normalizedUrl;
   let platformInfo = detectPlatform(workingUrl);
@@ -548,8 +551,41 @@ export async function extractLinkMetadata(rawUrl, options = {}) {
       }
     }
   } else {
-    // Facebook, Instagram, X, General Web
-    const { html, finalUrl } = await fetchHtmlSafe(workingUrl, 8500);
+    // Facebook, Instagram, Threads, X, General Web
+    const isSocialMetaTarget = ['instagram', 'facebook', 'threads'].includes(platformInfo.platform);
+
+    // X / Twitter rich metadata via public FxTwitter API first (gets full text + media thumbnail!)
+    if (platformInfo.platform === 'x') {
+      const m = workingUrl.match(/(?:x\.com|twitter\.com)\/([^/]+)\/status\/(\d+)/i);
+      if (m) {
+        const fx = await fetchJsonSafe(`https://api.fxtwitter.com/${m[1]}/status/${m[2]}`, 4500);
+        const tw = fx?.tweet;
+        if (tw) {
+          author = tw.author?.name ? `${tw.author.name} (@${tw.author.screen_name})` : `@${m[1]}`;
+          const bodyText = String(tw.text || '').trim();
+          if (bodyText) {
+            title = bodyText.length > 96 ? `${bodyText.slice(0, 93)}...` : bodyText;
+            description = bodyText;
+            sourceContent = bodyText;
+          }
+          const mediaThumb =
+            tw.media?.photos?.[0]?.url ||
+            tw.media?.videos?.[0]?.thumbnail_url ||
+            tw.author?.avatar_url ||
+            '';
+          if (mediaThumb) thumbnail = mediaThumb;
+        }
+      }
+    }
+
+    // For IG / Facebook / Threads, try Preview-Bot User-Agent first (returns og:title, og:description, og:image on public posts!)
+    let { html, finalUrl } = await fetchHtmlSafe(
+      workingUrl,
+      5000,
+      900000,
+      isSocialMetaTarget ? PREVIEW_BOT_UA : BROWSER_UA
+    );
+
     if (finalUrl && finalUrl !== workingUrl) {
       try {
         const resolved = normalizeUrl(finalUrl);
@@ -562,17 +598,32 @@ export async function extractLinkMetadata(rawUrl, options = {}) {
       }
     }
 
+    let meta = html ? extractMetaFromHtml(html, workingUrl) : { title: '', description: '', articleBody: '', thumbnail: '', author: '' };
+
+    // If Preview-Bot UA didn't yield title/image on social link, retry with standard Browser UA
+    if (isSocialMetaTarget && (isGenericBlockedTitle(meta.title) || !meta.thumbnail)) {
+      const retry = await fetchHtmlSafe(workingUrl, 4500, 900000, BROWSER_UA);
+      if (retry.html) {
+        const retryMeta = extractMetaFromHtml(retry.html, retry.finalUrl || workingUrl);
+        if (isGenericBlockedTitle(meta.title) && !isGenericBlockedTitle(retryMeta.title)) meta.title = retryMeta.title;
+        if (!meta.description && retryMeta.description) meta.description = retryMeta.description;
+        if (!meta.thumbnail && retryMeta.thumbnail) meta.thumbnail = retryMeta.thumbnail;
+        if (!meta.author && retryMeta.author) meta.author = retryMeta.author;
+        if (!meta.articleBody && retryMeta.articleBody) meta.articleBody = retryMeta.articleBody;
+        html = retry.html;
+      }
+    }
+
     if (html) {
-      const meta = extractMetaFromHtml(html, workingUrl);
-      if (!isGenericBlockedTitle(meta.title)) title = meta.title;
-      if (meta.description && !/^log\s?in/i.test(meta.description)) description = meta.description;
-      if (meta.thumbnail) thumbnail = meta.thumbnail;
-      if (meta.author && !/^(instagram|facebook|x)$/i.test(meta.author)) author = meta.author;
+      if (!title && !isGenericBlockedTitle(meta.title)) title = meta.title;
+      if (!description && meta.description && !/^log\s?in/i.test(meta.description)) description = meta.description;
+      if (!thumbnail && meta.thumbnail) thumbnail = meta.thumbnail;
+      if (!author && meta.author && !/^(instagram|facebook|x|threads)$/i.test(meta.author)) author = meta.author;
 
       if (platformInfo.platform === 'web') {
         const bodyText = meta.articleBody || extractArticleTextFromHtml(html);
         sourceContent = bodyText || description;
-      } else {
+      } else if (!sourceContent) {
         sourceContent = meta.articleBody || description;
       }
     }
@@ -618,6 +669,7 @@ export async function extractLinkMetadata(rawUrl, options = {}) {
   });
 
   let finalTitle = title;
+  let finalAuthor = author || platformInfo.domain;
   let finalSummary = localClass.summary;
   let finalDetailedSummary = localClass.detailedSummary;
   let finalCategory = localClass.category;
@@ -627,9 +679,14 @@ export async function extractLinkMetadata(rawUrl, options = {}) {
   let aiError = '';
 
   if (useGemini) {
+    const ytId =
+      platformInfo.platform === 'youtube' || platformInfo.platform === 'youtube-shorts'
+        ? extractYouTubeId(workingUrl)
+        : null;
     const ai = await enrichWithGemini(
       {
         url: workingUrl,
+        youtubeWatchUrl: ytId ? `https://www.youtube.com/watch?v=${ytId}` : '',
         platform: platformInfo.platform,
         contentType: platformInfo.contentType,
         title,
@@ -639,20 +696,29 @@ export async function extractLinkMetadata(rawUrl, options = {}) {
         sourceContent,
         thumbnail,
         remoteThumbnail,
+        screenshotDataUrl,
+        metadataStatus,
       },
       userNote
     );
     if (ai && !ai._error) {
       aiPowered = true;
       if (ai.title) finalTitle = ai.title;
+      if (ai.author && (!author || author === platformInfo.domain)) finalAuthor = ai.author;
       if (ai.summary) finalSummary = ai.summary;
       if (ai.detailedSummary) finalDetailedSummary = ai.detailedSummary;
       if (ai.category) finalCategory = ai.category;
       if (ai.tags?.length) finalTags = ai.tags;
       if (ai.takeaways?.length) takeaways = ai.takeaways;
+      if (screenshotDataUrl) metadataStatus = 'complete';
     } else if (ai?._error) {
       aiError = ai._error;
     }
+  }
+
+  // If social link blocked cover extraction, use user's compressed screenshot as cover art
+  if (!thumbnail && screenshotDataUrl) {
+    thumbnail = screenshotDataUrl;
   }
 
   return {
@@ -665,7 +731,7 @@ export async function extractLinkMetadata(rawUrl, options = {}) {
     detailedSummary: finalDetailedSummary,
     rawDescription: description.slice(0, 1500),
     sourceContent: sourceContent.slice(0, 4500),
-    author: author || platformInfo.domain,
+    author: finalAuthor,
     thumbnail,
     embedUrl,
     duration,

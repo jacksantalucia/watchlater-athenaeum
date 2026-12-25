@@ -91,7 +91,39 @@ export function extractUrlsFromText(input: string): string[] {
   return Array.from(new Set(cleaned));
 }
 
-export async function extractMetadataSmart(rawUrl: string, note = ''): Promise<ExtractedMetadata> {
+export async function compressImageFileToDataUrl(file: File, maxWidth = 1080, quality = 0.78): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('ไฟล์ภาพไม่ถูกต้อง'));
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result || ''));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function extractMetadataSmart(
+  rawUrl: string,
+  note = '',
+  screenshotDataUrl = ''
+): Promise<ExtractedMetadata> {
   const url = normalizeUrlClient(rawUrl);
 
   let apiFailReason = '';
@@ -101,7 +133,7 @@ export async function extractMetadataSmart(rawUrl: string, note = ''): Promise<E
     const res = await fetch('/api/extract', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url, note }),
+      body: JSON.stringify({ url, note, screenshotDataUrl }),
     });
     const ct = res.headers.get('content-type') || '';
     if (res.ok && ct.includes('application/json')) {
@@ -178,7 +210,7 @@ export async function extractMetadataSmart(rawUrl: string, note = ''): Promise<E
       ? `สรุปจากโน้ตที่บันทึกไว้:\n${note.trim()}`
       : '',
     author,
-    thumbnail,
+    thumbnail: thumbnail || screenshotDataUrl,
     embedUrl: info.embedUrl,
     category,
     tags: [info.contentType, info.platform === 'web' ? info.domain : info.platform.toUpperCase()],

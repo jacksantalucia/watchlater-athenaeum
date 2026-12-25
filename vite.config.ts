@@ -39,6 +39,7 @@ function localApiPlugin() {
           }
           const metadata = await extractLinkMetadata(body.url, {
             userNote: body.note || '',
+            screenshotDataUrl: body.screenshotDataUrl || '',
             cacheCoverDir: COVERS_DIR,
             useGemini: true,
           });

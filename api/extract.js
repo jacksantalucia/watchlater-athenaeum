@@ -41,6 +41,7 @@ export default async function handler(req, res) {
 
     const data = await extractLinkMetadata(body.url, {
       userNote: body.note || '',
+      screenshotDataUrl: body.screenshotDataUrl || '',
       cacheCoverDir: null,
       useGemini: true,
     });
