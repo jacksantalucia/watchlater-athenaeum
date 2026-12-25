@@ -184,42 +184,84 @@ function buildLocalDetailedSummary({ title, description, sourceContent, note }) 
   };
 }
 
+async function fetchThumbnailAsInlinePart(thumbnailUrl) {
+  if (!thumbnailUrl || !/^https?:\/\//i.test(thumbnailUrl)) return null;
+  try {
+    const res = await fetch(thumbnailUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        Accept: 'image/*,*/*;q=0.8',
+      },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    const ct = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!ct.startsWith('image/') || ct === 'image/svg+xml') return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    // Keep image payload lightweight (< 1.5 MB)
+    if (buf.length < 1500 || buf.length > 1_500_000) return null;
+    return {
+      inlineData: {
+        mimeType: ct,
+        data: buf.toString('base64'),
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function enrichWithGemini(metadata, userNote = '') {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
 
   const categoryList = CATEGORIES.map((c) => `${c.id} (${c.name} / ${c.nameTh})`).join(', ');
-  const contentSnippet = String(metadata.sourceContent || metadata.description || '').slice(0, 5500);
+  const contentSnippet = String(metadata.sourceContent || metadata.description || '').slice(0, 6000);
 
-  const prompt = `You are a curator for a personal Knowledge Library ("WatchLater Athenaeum").
-Analyze this saved video/post/article and its extracted transcript or body content, then return ONLY valid JSON (no markdown fences) with keys:
-- "title": clean concise title (keep original language if clear, remove platform suffixes like "| YouTube")
-- "summary": concise 1-2 sentence overview in Thai (max 190 chars) for the library card preview
-- "detailedSummary": well-structured Thai summary (2-3 crisp paragraphs, ~350-700 chars) explaining the actual content, core ideas, and lessons inside the video/post/article
-- "category": one of [${categoryList}] — return ONLY the category id string
-- "tags": array of 2 to 4 concise topic tags
-- "takeaways": array of 3 to 4 crisp Thai bullet points summarizing the key insights or actionable steps from the content
+  const prompt = `You are a world-class editorial curator for a personal Knowledge Library ("WatchLater Athenaeum").
+Analyze this saved video/post/article using ALL available signals: the Title, Author/Channel, Transcript or Article Body, User Note, AND the attached cover thumbnail image (if provided — read any text, logos, diagrams, or visual subjects shown on the thumbnail!).
+
+CRITICAL RULES:
+- COMPLETELY IGNORE sponsor segments, affiliate links (e.g., Shopee, Hostinger, gear lists, donation links, contact info, channel promo boilerplate) in video descriptions. Never include affiliate/sponsor text in summary or takeaways.
+- Write natural, insightful, editorial-grade Thai (keep technical terms in English where natural, e.g., Front-End, AI Agents, Neural Network, 3D Web).
+- If no transcript was available and the description is mostly links, rely thoughtfully on the Title, Channel specialty, and visual details from the thumbnail image — and be honest without inventing fabricated facts.
+
+Return ONLY valid JSON (no markdown fences) with keys:
+- "title": clean concise title (keep original language if clear, strip clickbait spam or platform suffixes like "| YouTube")
+- "summary": concise, engaging 1-2 sentence overview in Thai (max 210 chars) for the library card preview
+- "detailedSummary": well-structured Thai content summary (2-3 crisp paragraphs, ~350-750 chars) explaining what the video/post/article teaches or showcases
+- "category": one of [${categoryList}] — return ONLY the exact category id string
+- "tags": array of 3 to 4 clean, specific topic tags (never generic tags like "Video" or sponsor names)
+- "takeaways": array of 3 to 4 crisp Thai bullet points summarizing the core insights or highlights
 
 Input:
 URL: ${metadata.url}
 Platform: ${metadata.platform} (${metadata.contentType})
 Raw Title: ${metadata.title}
-Author: ${metadata.author || 'Unknown'}
-Raw Description: ${(metadata.description || '').slice(0, 1200)}
-Extracted Transcript / Body Content: ${contentSnippet}
+Author / Channel: ${metadata.author || 'Unknown'}
+Duration: ${metadata.duration || 'Unknown'}
+Raw Description: ${(metadata.description || '').slice(0, 1500)}
+Extracted Transcript / Article Content: ${contentSnippet}
 User Note: ${userNote || ''}`;
 
   try {
+    const parts = [{ text: prompt }];
+    const imagePart = await fetchThumbnailAsInlinePart(metadata.remoteThumbnail || metadata.thumbnail);
+    if (imagePart) {
+      parts.push(imagePart);
+    }
+
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: [{ parts }],
           generationConfig: { responseMimeType: 'application/json', temperature: 0.25 },
         }),
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(18000),
       }
     );
     if (!res.ok) return null;

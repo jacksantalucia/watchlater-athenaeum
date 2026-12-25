@@ -598,6 +598,7 @@ export async function extractLinkMetadata(rawUrl, options = {}) {
     title = buildFallbackTitle(workingUrl, platformInfo, userNote);
   }
 
+  const remoteThumbnail = thumbnail;
   if (thumbnail && cacheCoverDir) {
     thumbnail = await cacheCoverImage(thumbnail, cacheCoverDir);
   }
@@ -619,6 +620,7 @@ export async function extractLinkMetadata(rawUrl, options = {}) {
   let finalCategory = localClass.category;
   let finalTags = localClass.tags;
   let takeaways = localClass.takeaways || [];
+  let aiPowered = false;
 
   if (useGemini && process.env.GEMINI_API_KEY) {
     const ai = await enrichWithGemini(
@@ -628,12 +630,16 @@ export async function extractLinkMetadata(rawUrl, options = {}) {
         contentType: platformInfo.contentType,
         title,
         author,
+        duration,
         description,
         sourceContent,
+        thumbnail,
+        remoteThumbnail,
       },
       userNote
     );
     if (ai) {
+      aiPowered = true;
       if (ai.title) finalTitle = ai.title;
       if (ai.summary) finalSummary = ai.summary;
       if (ai.detailedSummary) finalDetailedSummary = ai.detailedSummary;
@@ -662,5 +668,6 @@ export async function extractLinkMetadata(rawUrl, options = {}) {
     takeaways,
     notes: userNote || '',
     metadataStatus,
+    aiPowered,
   };
 }

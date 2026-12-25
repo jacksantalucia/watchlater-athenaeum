@@ -130,9 +130,11 @@ export const DetailModal: React.FC<DetailModalProps> = ({
       setDetailedSummary(updated.detailedSummary || '');
       setTakeawaysText((updated.takeaways || []).join('\n'));
       setSummarizeMsg(
-        meta.sourceContent
-          ? 'ดึงเนื้อหาและสรุปข้อมูลจากต้นฉบับเรียบร้อยแล้ว'
-          : 'อัปเดตบทสรุปจากข้อมูลที่ดึงได้แล้ว (หากโพสต์ถูกล็อก สามารถกดแก้ไขเพื่อเขียนสรุปเพิ่มเองได้ครับ)'
+        meta.aiPowered
+          ? 'วิเคราะห์และสรุปเนื้อหาด้วย Gemini AI เรียบร้อยแล้ว'
+          : meta.sourceContent
+            ? 'ดึงข้อความต้นฉบับมาแล้ว (เพิ่ม GEMINI_API_KEY ใน Vercel เพื่อเปิดให้ AI สรุปเป็นภาษาไทยอัตโนมัติ)'
+            : 'อัปเดตข้อมูลแล้ว (หากโพสต์ถูกล็อกหรือยังไม่ได้ใส่ GEMINI_API_KEY สามารถกดแก้ไขเพื่อเขียนสรุปเพิ่มเองได้ครับ)'
       );
     } catch {
       setSummarizeMsg('ไม่สามารถดึงข้อมูลจากลิงก์นี้ได้ ลองกดแก้ไขเพื่อเขียนสรุปเนื้อหาด้วยตัวเองครับ');

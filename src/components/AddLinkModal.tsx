@@ -345,13 +345,19 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
             {/* Live Extracted Preview Card */}
             {preview && (
               <div className="rounded-2xl bg-[#0E121B] border border-[#D6A85E]/28 p-4 space-y-4 animate-fade-up">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono-archival uppercase tracking-[0.16em] text-[#E6C285]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono-archival uppercase tracking-[0.14em] text-[#E6C285]">
                     <Sparkles className="w-3.5 h-3.5" />
-                    Auto-Classified &amp; Summarized Preview
+                    {preview.aiPowered ? 'วิเคราะห์ด้วย Gemini AI' : 'ดึงข้อมูลเบื้องต้น'}
                   </span>
                   <PlatformBadge platform={preview.platform} contentType={preview.contentType} compact />
                 </div>
+
+                {!preview.aiPowered && (
+                  <p className="text-[11px] text-[#CFC8BC] bg-[#151A26] border border-[#D6A85E]/25 rounded-lg px-3 py-2 leading-relaxed">
+                    ยังไม่ได้เปิดโหมด AI วิเคราะห์อัตโนมัติบนเซิร์ฟเวอร์ — เพิ่ม <code className="text-[#F0CFA0]">GEMINI_API_KEY</code> ใน Vercel Environment Variables เพื่อให้ AI ช่วยสรุปเนื้อหาและจัดหมวดอัตโนมัติเหมือนใน Antigravity
+                  </p>
+                )}
 
                 {preview.metadataStatus === 'partial' && (
                   <p className="text-[11px] text-amber-200/85 bg-amber-500/10 border border-amber-400/25 rounded-lg px-3 py-2">
