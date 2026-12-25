@@ -99,6 +99,9 @@ export function detectPlatform(urlStr) {
       domain: 'facebook.com',
     };
   }
+  if (host.includes('threads.net') || host.includes('threads.com')) {
+    return { platform: 'threads', contentType: 'Post', domain: 'threads.net' };
+  }
   if (host === 'x.com' || host === 'twitter.com') {
     return { platform: 'x', contentType: 'Post', domain: 'x.com' };
   }
@@ -446,6 +449,7 @@ function buildFallbackTitle(urlStr, platformInfo, userNote = '') {
       tiktok: 'TikTok Clip',
       instagram: `Instagram ${platformInfo.contentType}`,
       facebook: `Facebook ${platformInfo.contentType}`,
+      threads: 'Threads Post',
       x: 'X Post',
       web: platformInfo.domain || 'Saved Link',
     };

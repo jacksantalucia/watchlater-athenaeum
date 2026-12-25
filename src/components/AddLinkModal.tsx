@@ -295,7 +295,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
             {/* URL Input + Smart Analyze */}
             <div className="space-y-2">
               <label className="block text-xs font-medium text-[#D5CEC2]">
-                วางลิงก์ (YouTube, Shorts, TikTok, IG Reels, Facebook หรือเว็บไซต์)
+                วางลิงก์ (YouTube, Shorts, TikTok, IG, Facebook, Threads, X หรือเว็บไซต์)
               </label>
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <input

@@ -55,6 +55,9 @@ export function detectPlatformClient(urlStr: string): {
         domain: 'facebook.com',
       };
     }
+    if (host.includes('threads.net') || host.includes('threads.com')) {
+      return { platform: 'threads', contentType: 'Post', domain: 'threads.net' };
+    }
     if (host === 'x.com' || host === 'twitter.com') {
       return { platform: 'x', contentType: 'Post', domain: 'x.com' };
     }
@@ -144,7 +147,11 @@ export async function extractMetadataSmart(rawUrl: string, note = ''): Promise<E
                 ? `Instagram ${info.contentType}`
                 : info.platform === 'facebook'
                   ? `Facebook ${info.contentType}`
-                  : info.domain;
+                  : info.platform === 'threads'
+                    ? 'Threads Post'
+                    : info.platform === 'x'
+                      ? 'X Post'
+                      : info.domain;
       title = `${label} — Saved Volume`;
     }
   }

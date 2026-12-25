@@ -4,6 +4,7 @@ export type PlatformId =
   | 'tiktok'
   | 'instagram'
   | 'facebook'
+  | 'threads'
   | 'x'
   | 'web';
 
