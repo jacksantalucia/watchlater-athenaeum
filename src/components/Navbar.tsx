@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { BookOpen, Plus, Search, Sparkles, X } from 'lucide-react';
+import { Plus, Search, Sparkles, X } from 'lucide-react';
 import type { SyncMode } from '../utils/storage';
+import { AthenaeumLogo } from './AthenaeumLogo';
 
 interface NavbarProps {
   search: string;
@@ -52,12 +53,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             }}
             className="flex items-center gap-2.5 sm:gap-3 shrink-0 group"
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#1D2230] to-[#0D1017] border border-[#D6A85E]/35 flex items-center justify-center shadow-[0_0_24px_-6px_rgba(214,168,94,0.45)] group-hover:border-[#F0CFA0]/60 transition-colors">
-              <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-[#E8C489]" strokeWidth={1.7} />
+            <div className="relative shrink-0">
+              <div className="absolute -inset-1 rounded-2xl bg-[#D6A85E]/15 blur-md opacity-60 group-hover:opacity-100 transition-opacity pointer-events-none" />
+              <AthenaeumLogo className="relative w-10 h-10 sm:w-11 sm:h-11 drop-shadow-[0_6px_18px_rgba(0,0,0,0.65)] group-hover:scale-[1.03] transition-transform duration-300" />
             </div>
             <div className="leading-none min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-editorial text-[18px] sm:text-[25px] font-semibold tracking-[0.11em] sm:tracking-[0.14em] text-[#F4EFE6]">
+                <span className="font-editorial text-[19px] sm:text-[26px] font-semibold tracking-[0.14em] sm:tracking-[0.17em] bg-gradient-to-b from-[#FCF7EC] via-[#F2E6D0] to-[#CFA663] bg-clip-text text-transparent">
                   ATHENAEUM
                 </span>
                 <span className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono-archival tracking-wider uppercase bg-[#D6A85E]/12 text-[#E6C285] border border-[#D6A85E]/25">
@@ -65,7 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {syncMode === 'local-disk' ? 'Live Sync' : 'Archive'}
                 </span>
               </div>
-              <p className="text-[8.5px] sm:text-[10px] font-mono-archival tracking-[0.16em] sm:tracking-[0.2em] uppercase text-[#938B7E] mt-0.5 sm:mt-1 truncate">
+              <p className="text-[8.5px] sm:text-[10px] font-mono-archival tracking-[0.22em] sm:tracking-[0.26em] uppercase text-[#9E9484] mt-0.5 sm:mt-1 truncate">
                 Midnight Library
               </p>
             </div>

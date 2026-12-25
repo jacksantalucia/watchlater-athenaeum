@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookMarked, Plus, RotateCcw, Sparkles } from 'lucide-react';
 import { AddLinkModal } from './components/AddLinkModal';
+import { AthenaeumLogo } from './components/AthenaeumLogo';
 import { CinematicHero } from './components/CinematicHero';
 import { DetailModal } from './components/DetailModal';
 import { MediaCard } from './components/MediaCard';
@@ -365,12 +366,12 @@ export function App() {
       <footer className="border-t border-[#F4EFE6]/8 bg-[#06070A]/80 py-8 pb-28 md:pb-8">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#7E776C]">
           <div className="flex items-center gap-2.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#D6A85E]" />
-            <span className="font-editorial text-base tracking-[0.14em] text-[#C8C0B2]">
+            <AthenaeumLogo className="w-7 h-7" />
+            <span className="font-editorial text-base tracking-[0.16em] bg-gradient-to-b from-[#FAF5EA] to-[#CFA663] bg-clip-text text-transparent font-semibold">
               ATHENAEUM
             </span>
             <span className="text-[#4F4A43]">|</span>
-            <span>Curated Personal Knowledge Archive</span>
+            <span>Midnight Knowledge Archive</span>
           </div>
           <div className="hidden sm:flex items-center gap-4">
             <span>กด ⌘K หรือ / เพื่อค้นหาทันที</span>
