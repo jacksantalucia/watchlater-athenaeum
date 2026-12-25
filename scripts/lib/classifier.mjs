@@ -212,6 +212,30 @@ async function fetchThumbnailAsInlinePart(thumbnailUrl) {
   }
 }
 
+async function discoverLiveFlashModels(apiKey) {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+      { signal: AbortSignal.timeout(5000) }
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    const models = (data?.models || [])
+      .filter(
+        (m) =>
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent') &&
+          /gemini.*flash/i.test(m.name || '') &&
+          !/audio|tts|image|embedding|aqa|robotics/i.test(m.name || '')
+      )
+      .map((m) => String(m.name).replace(/^models\//, ''));
+    // Prefer newest version numbers first
+    return models.sort((a, b) => b.localeCompare(a)).slice(0, 4);
+  } catch {
+    return [];
+  }
+}
+
 export async function enrichWithGemini(metadata, userNote = '') {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return { _error: 'ไม่พบ GEMINI_API_KEY ใน Environment Variables' };
@@ -223,9 +247,9 @@ export async function enrichWithGemini(metadata, userNote = '') {
 Analyze this saved video/post/article using ALL available signals: the Title, Author/Channel, Transcript or Article Body, User Note, AND the attached cover thumbnail image (if provided — read any text, logos, diagrams, or visual subjects shown on the thumbnail!).
 
 CRITICAL RULES:
-- COMPLETELY IGNORE sponsor segments, affiliate links (e.g., Shopee, Hostinger, gear lists, donation links, contact info, channel promo boilerplate) in video descriptions. Never include affiliate/sponsor text in summary or takeaways.
+- COMPLETELY IGNORE sponsor segments, affiliate links (e.g., Shopee, Hostinger, gear lists, donation links, contact info, channel promo boilerplate) and generic platform slogans (e.g., "Enjoy the videos and music you love"). Never include them in summary or takeaways.
 - Write natural, insightful, editorial-grade Thai (keep technical terms in English where natural, e.g., Front-End, AI Agents, Neural Network, 3D Web).
-- If no transcript was available and the description is mostly links, rely thoughtfully on the Title, Channel specialty, and visual details from the thumbnail image — and be honest without inventing fabricated facts.
+- If no transcript was available and the description is empty or mostly links, rely thoughtfully on the Title, Channel specialty, and visual details from the thumbnail image — and be honest without inventing fabricated facts.
 
 Return ONLY valid JSON (no markdown fences) with keys:
 - "title": clean concise title (keep original language if clear, strip clickbait spam or platform suffixes like "| YouTube")
@@ -251,10 +275,13 @@ User Note: ${userNote || ''}`;
     parts.push(imagePart);
   }
 
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-  let lastError = 'Gemini API call failed';
+  const tried = new Set();
+  const initialModels = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
+  const errors = [];
 
-  for (const model of models) {
+  async function tryModel(model) {
+    if (!model || tried.has(model)) return null;
+    tried.add(model);
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -278,15 +305,15 @@ User Note: ${userNote || ''}`;
         } catch {
           // keep status
         }
-        lastError = `${model} (${errMsg})`;
-        continue;
+        errors.push(`${model}: ${errMsg}`);
+        return null;
       }
 
       const data = await res.json();
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
       if (!rawText) {
-        lastError = `${model} (empty response)`;
-        continue;
+        errors.push(`${model}: empty response`);
+        return null;
       }
 
       const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
@@ -303,9 +330,22 @@ User Note: ${userNote || ''}`;
         takeaways: Array.isArray(parsed.takeaways) ? parsed.takeaways.map(String).slice(0, 5) : undefined,
       };
     } catch (err) {
-      lastError = `${model} (${err?.message || 'network/parse error'})`;
+      errors.push(`${model}: ${err?.message || 'network/parse error'}`);
+      return null;
     }
   }
 
-  return { _error: lastError };
+  for (const model of initialModels) {
+    const result = await tryModel(model);
+    if (result) return result;
+  }
+
+  // Auto-discover any live Flash models on this API key if hardcoded names changed
+  const discovered = await discoverLiveFlashModels(apiKey);
+  for (const model of discovered) {
+    const result = await tryModel(model);
+    if (result) return result;
+  }
+
+  return { _error: errors.join(' | ').slice(0, 320) || 'Gemini API call failed' };
 }

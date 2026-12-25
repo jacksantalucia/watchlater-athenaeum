@@ -495,7 +495,10 @@ export async function extractLinkMetadata(rawUrl, options = {}) {
     if (htmlRes.html) {
       const meta = extractMetaFromHtml(htmlRes.html, workingUrl);
       if (!title && meta.title) title = meta.title.replace(/\s*-\s*YouTube$/i, '').trim();
-      if (meta.description) description = meta.description;
+      const isGenericYtDesc = /เพลิดเพลินไปกับวิดีโอและเพลงที่คุณชอบ|enjoy the videos and music you love/i.test(
+        meta.description || ''
+      );
+      if (meta.description && !isGenericYtDesc) description = meta.description;
       if (meta.thumbnail) thumbnail = meta.thumbnail;
 
       const deep = await extractYouTubeDeepData(htmlRes.html);

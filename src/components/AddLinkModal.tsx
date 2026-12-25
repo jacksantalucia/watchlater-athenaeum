@@ -81,15 +81,26 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
   if (!open) return null;
 
   async function handleFetchPreview(targetUrl = urlInput, targetNote = noteInput) {
-    const clean = targetUrl.trim();
-    if (!clean) {
-      setError('กรุณาวางลิงก์จาก YouTube, TikTok, IG, Facebook หรือเว็บไซต์ก่อนครับ');
+    const raw = targetUrl.trim();
+    if (!raw) {
+      setError('กรุณาวางลิงก์จาก YouTube, TikTok, IG, Facebook, Threads, X หรือเว็บไซต์ก่อนครับ');
       return;
     }
+
+    // Extract clean URL even if mobile share copied extra caption text around the link
+    const foundUrls = extractUrlsFromText(raw);
+    const clean = foundUrls[0] || raw;
+    const extraCaption = foundUrls[0] ? raw.replace(foundUrls[0], '').trim() : '';
+    const mergedNote = [targetNote.trim(), extraCaption].filter(Boolean).join(' — ');
+    if (foundUrls[0] && foundUrls[0] !== raw) {
+      setUrlInput(foundUrls[0]);
+      if (extraCaption && !targetNote.trim()) setNoteInput(extraCaption);
+    }
+
     setError('');
     setLoading(true);
     try {
-      const data = await extractMetadataSmart(clean, targetNote);
+      const data = await extractMetadataSmart(clean, mergedNote);
       setPreview(data);
       setTitle(data.title);
       setSummary(data.summary);
@@ -299,17 +310,19 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
               </label>
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <input
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   required
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
                   onPaste={(e) => {
                     const pasted = e.clipboardData.getData('text').trim();
-                    if (/^https?:\/\//i.test(pasted)) {
+                    const found = extractUrlsFromText(pasted);
+                    if (found.length > 0) {
                       setTimeout(() => void handleFetchPreview(pasted, noteInput), 60);
                     }
                   }}
-                  placeholder="https://www.youtube.com/watch?v=... หรือลิงก์ Reels / TikTok / FB"
+                  placeholder="วางลิงก์หรือข้อความที่กด Share จาก YouTube / TikTok / IG / FB / Threads / X"
                   className="flex-1 h-11 px-4 rounded-xl bg-[#0C0F17] border border-[#F4EFE6]/14 text-[16px] sm:text-sm text-[#F4EFE6] placeholder:text-[#6E685F] focus:outline-none focus:border-[#D6A85E]"
                 />
                 <button
