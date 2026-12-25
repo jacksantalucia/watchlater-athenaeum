@@ -118,36 +118,13 @@ function mergeLibraries(baseItems: LibraryItem[], localItems: LibraryItem[], del
 }
 
 export async function loadLibrary(): Promise<{ items: LibraryItem[]; syncMode: SyncMode }> {
-  // 1. Primary: Supabase Cloud Database (real-time cross-device sync: Phone <-> PC <-> Agent)
+  // 1. Primary: Supabase Cloud Database (single source of truth across Phone <-> PC <-> Agent)
   if (isSupabaseConfigured()) {
     try {
       const cloudItems = await fetchCloudItems();
-      const cloudUrlSet = new Set(cloudItems.map((it) => normalizeUrlClient(it.url)));
-
-      // One-time migration: push any non-demo links previously saved only in this device's localStorage
-      const deletedIds = readDeletedIds();
-      const unsyncedLocal = readLocalOverrides().filter(
-        (it) =>
-          !it.isDemo &&
-          !deletedIds.has(it.id) &&
-          it.url &&
-          !cloudUrlSet.has(normalizeUrlClient(it.url))
-      );
-
-      let merged = cloudItems;
-      if (unsyncedLocal.length > 0) {
-        try {
-          const uploaded = await upsertCloudItems(unsyncedLocal);
-          merged = [...uploaded, ...cloudItems].sort(
-            (a, b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()
-          );
-        } catch {
-          // keep cloudItems if migration conflict occurs
-        }
-      }
-
-      writeLocalCache(merged);
-      return { items: merged, syncMode: 'supabase-cloud' };
+      // Mirror latest cloud state into localStorage for offline fallback only (never re-upload stale cache!)
+      writeLocalCache(cloudItems);
+      return { items: cloudItems, syncMode: 'supabase-cloud' };
     } catch {
       // Fallback gracefully when offline
     }
