@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { CATEGORIES } from '../data/categories';
 import type { CategoryId, PlatformId } from '../types/library';
-import { CategoryIcon, PLATFORM_META } from './PlatformBadge';
+import { CategoryIcon, PLATFORM_META, PlatformLogo } from './PlatformBadge';
 
 export type StatusFilter = 'all' | 'unwatched' | 'favorites' | 'watched';
 export type SortMode = 'newest' | 'oldest' | 'title';
@@ -134,22 +134,46 @@ export const ShelfFilters: React.FC<ShelfFiltersProps> = ({
       {/* Refinement Bar: Platforms + Status + Sort + View */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1 pb-2 border-b border-[#F4EFE6]/8">
         {/* Platform Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
           {PLATFORMS.map((p) => {
             const active = selectedPlatform === p;
             const meta = p === 'all' ? null : PLATFORM_META[p];
+
+            if (!meta) {
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => onPlatformChange(p)}
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer border backdrop-blur-md ${
+                    active
+                      ? 'bg-[#D6A85E]/22 text-[#F5DCAA] border-[#D6A85E]/60 shadow-[0_0_20px_-6px_rgba(214,168,94,0.55)]'
+                      : 'bg-[#10141D]/85 text-[#C4BCB0] border-[#F4EFE6]/12 hover:border-[#D6A85E]/40 hover:text-[#F4EFE6]'
+                  }`}
+                >
+                  <PlatformLogo platform="all" className="w-3.5 h-3.5 text-[#D6A85E]" />
+                  <span>ทุกแพลตฟอร์ม</span>
+                </button>
+              );
+            }
+
             return (
               <button
                 key={p}
                 type="button"
                 onClick={() => onPlatformChange(p)}
-                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer border ${
-                  active
-                    ? 'bg-[#F4EFE6] text-[#090B10] border-[#F4EFE6]'
-                    : 'bg-[#10141D]/80 text-[#ACA497] border-[#F4EFE6]/8 hover:border-[#D6A85E]/35 hover:text-[#F4EFE6]'
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer backdrop-blur-md ${
+                  active ? 'scale-[1.02]' : 'opacity-80 hover:opacity-100'
                 }`}
+                style={{
+                  color: meta.color,
+                  backgroundColor: meta.bg,
+                  border: `1px solid ${active ? meta.color : meta.border}`,
+                  boxShadow: active ? `0 0 20px -6px ${meta.color}88` : undefined,
+                }}
               >
-                {p === 'all' ? 'ทุกแพลตฟอร์ม' : meta?.label}
+                <PlatformLogo platform={p} className="w-3.5 h-3.5 shrink-0" />
+                <span>{meta.label}</span>
               </button>
             );
           })}
