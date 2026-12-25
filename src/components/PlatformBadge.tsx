@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Atom,
   Bookmark,
@@ -203,6 +203,9 @@ export function PlatformBadge({
   );
 }
 
+const GENERIC_PLACEHOLDER_IMG_RE =
+  /(rsrc\.php|static\.xx\.fbcdn\.net\/rsrc|facebook\.com\/images\/fb_icon|instagram\.com\/static\/images|favicon\.ico|apple-touch-icon)/i;
+
 export function EditorialCover({
   src,
   title,
@@ -219,47 +222,94 @@ export function EditorialCover({
   imgClassName?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  const [isPortrait, setIsPortrait] = useState(false);
   const cat = getCategoryMeta(category);
 
-  if (src && !failed) {
+  useEffect(() => {
+    setFailed(false);
+    setIsPortrait(false);
+  }, [src]);
+
+  const usableSrc = src && !GENERIC_PLACEHOLDER_IMG_RE.test(src) ? src : '';
+
+  if (usableSrc && !failed) {
     return (
-      <div className={`relative overflow-hidden bg-[#0B0E14] ${className}`}>
-        <img
-          src={src}
-          alt={title}
-          loading="lazy"
-          onError={() => setFailed(true)}
-          className={`w-full h-full object-cover ${imgClassName}`}
-        />
+      <div className={`relative overflow-hidden bg-[#090B10] ${className}`}>
+        {isPortrait ? (
+          <>
+            {/* Ambient cinema blurred backdrop so vertical Reels / Shorts / Screenshots show uncropped */}
+            <img
+              src={usableSrc}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-45 pointer-events-none"
+            />
+            <div className="absolute inset-0 bg-[#07080B]/35 pointer-events-none" />
+            <div className="relative z-[1] w-full h-full flex items-center justify-center p-2">
+              <img
+                src={usableSrc}
+                alt={title}
+                loading="lazy"
+                onError={() => setFailed(true)}
+                className={`max-w-full max-h-full w-auto h-full object-contain rounded-lg shadow-[0_10px_32px_rgba(0,0,0,0.85)] transition-transform duration-500 ${imgClassName}`}
+              />
+            </div>
+          </>
+        ) : (
+          <img
+            src={usableSrc}
+            alt={title}
+            loading="lazy"
+            onLoad={(e) => {
+              const el = e.currentTarget;
+              if (el.naturalWidth < 120 || el.naturalHeight < 120) {
+                setFailed(true);
+                return;
+              }
+              // Portrait or near-square covers (IG/FB Reels, TikTok, Shorts, mobile screenshots)
+              if (el.naturalHeight > el.naturalWidth * 0.92) {
+                setIsPortrait(true);
+              }
+            }}
+            onError={() => setFailed(true)}
+            className={`w-full h-full object-cover object-center ${imgClassName}`}
+          />
+        )}
       </div>
     );
   }
 
+  // Luxury Editorial Title Cover (when FB/IG Reel or link has no cover image)
   return (
     <div
-      className={`relative overflow-hidden flex flex-col justify-between p-5 ${className}`}
+      className={`relative overflow-hidden flex flex-col justify-center px-6 pt-12 pb-10 ${className}`}
       style={{
-        background: `radial-gradient(circle at 82% 18%, ${cat.accent}2B 0%, rgba(15, 19, 28, 0.96) 56%, #090B10 100%)`,
+        background: `radial-gradient(circle at 80% 18%, ${cat.accent}33 0%, rgba(16, 20, 30, 0.97) 58%, #080A0F 100%)`,
       }}
     >
       <div
-        className="absolute inset-0 opacity-20"
+        className="absolute inset-0 opacity-18 pointer-events-none"
         style={{
           backgroundImage:
             'linear-gradient(rgba(214,168,94,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(214,168,94,0.16) 1px, transparent 1px)',
           backgroundSize: '26px 26px',
         }}
       />
-      <div className="relative flex items-center justify-between text-[10px] font-mono-archival tracking-[0.22em] text-[#D6A85E]/80 uppercase">
-        <span>{catalogueId}</span>
-        <span>{cat.name}</span>
-      </div>
-      <div className="relative my-auto py-3">
-        <p className="font-editorial text-xl sm:text-2xl leading-snug text-[#F4EFE6]/90 line-clamp-3">
+      <div
+        className="absolute left-0 top-12 bottom-10 w-[3px] rounded-r-full opacity-75"
+        style={{ backgroundColor: cat.accent }}
+      />
+      <div className="relative space-y-2">
+        <p
+          className="text-[10px] font-mono-archival tracking-[0.2em] uppercase opacity-90"
+          style={{ color: cat.accent }}
+        >
+          {cat.name}
+        </p>
+        <p className="font-editorial text-[20px] sm:text-[22px] font-semibold leading-[1.32] text-[#F7F2E8] line-clamp-3 drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
           {title}
         </p>
       </div>
-      <div className="relative h-px w-12 bg-gradient-to-r from-[#D6A85E]/70 to-transparent" />
     </div>
   );
 }

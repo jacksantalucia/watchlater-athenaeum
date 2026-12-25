@@ -349,6 +349,9 @@ function extractMetaFromHtml(html, baseUrl) {
     } catch {
       // keep raw
     }
+    if (/(rsrc\.php|static\.xx\.fbcdn\.net\/rsrc|facebook\.com\/images\/fb_icon|instagram\.com\/static\/images|favicon\.ico)/i.test(rawImage)) {
+      rawImage = '';
+    }
   }
 
   return {

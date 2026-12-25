@@ -60,7 +60,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
             category={item.category}
             catalogueId={item.catalogueId}
             className="w-full h-full"
-            imgClassName="group-hover:scale-105 transition-transform duration-500"
+            imgClassName="group-hover:scale-[1.03] transition-transform duration-500"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#07080B]/75 via-transparent to-transparent" />
           <div className="absolute top-2.5 left-2.5">
@@ -186,7 +186,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
           category={item.category}
           catalogueId={item.catalogueId}
           className="w-full h-full"
-          imgClassName="group-hover:scale-106 transition-transform duration-700 ease-out"
+          imgClassName="group-hover:scale-[1.03] transition-transform duration-700 ease-out"
         />
 
         {/* Cinema Scrim */}
