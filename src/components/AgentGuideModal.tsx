@@ -81,13 +81,18 @@ export const AgentGuideModal: React.FC<AgentGuideModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#040507]/85 backdrop-blur-xl animate-fade-up"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-[#040507]/85 backdrop-blur-xl animate-fade-up"
       onClick={onClose}
     >
       <div
-        className="glass-obsidian relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-[24px] shadow-[0_32px_100px_rgba(0,0,0,0.95)]"
+        role="dialog"
+        aria-modal="true"
+        className="glass-obsidian relative w-full max-w-2xl max-h-[94dvh] sm:max-h-[92vh] overflow-y-auto rounded-t-[26px] sm:rounded-[24px] pb-safe shadow-[0_32px_100px_rgba(0,0,0,0.95)]"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1">
+          <span className="w-10 h-1 rounded-full bg-[#F4EFE6]/20" />
+        </div>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-[#F4EFE6]/10">
           <div>

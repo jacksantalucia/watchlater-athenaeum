@@ -5,6 +5,7 @@ import { AgentGuideModal } from './components/AgentGuideModal';
 import { CinematicHero } from './components/CinematicHero';
 import { DetailModal } from './components/DetailModal';
 import { MediaCard } from './components/MediaCard';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { Navbar } from './components/Navbar';
 import {
   ShelfFilters,
@@ -183,6 +184,11 @@ export function App() {
     [items]
   );
 
+  const favoritesCount = useMemo(
+    () => items.filter((i) => i.isFavorite).length,
+    [items]
+  );
+
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items
@@ -251,7 +257,7 @@ export function App() {
         onOpenGuide={() => setGuideOpen(true)}
       />
 
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 pt-7 sm:pt-9 pb-20">
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 pt-4 sm:pt-8 pb-28 md:pb-20">
         {loading ? (
           <div className="space-y-8 animate-pulse">
             <div className="h-[360px] rounded-[26px] bg-[#10141D] border border-[#F4EFE6]/6" />
@@ -380,7 +386,7 @@ export function App() {
       </main>
 
       {/* Architectural Library Footer */}
-      <footer className="border-t border-[#F4EFE6]/8 bg-[#06070A]/80 py-8">
+      <footer className="border-t border-[#F4EFE6]/8 bg-[#06070A]/80 py-8 pb-28 md:pb-8">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#7E776C]">
           <div className="flex items-center gap-2.5">
             <Sparkles className="w-3.5 h-3.5 text-[#D6A85E]" />
@@ -429,9 +435,30 @@ export function App() {
         onClearDemos={handleClearDemos}
       />
 
+      {/* Mobile Thumb-Friendly Bottom Dock */}
+      <MobileBottomNav
+        statusFilter={statusFilter}
+        hasActiveCategory={selectedCategory !== 'all'}
+        unwatchedCount={unwatchedCount}
+        favoritesCount={favoritesCount}
+        onGoHome={() => {
+          resetFilters();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onSelectStatus={(st) => {
+          setStatusFilter(st);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenAdd={() => {
+          setSharedInitial({ url: '', note: '' });
+          setAddOpen(true);
+        }}
+        onOpenGuide={() => setGuideOpen(true)}
+      />
+
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl bg-[#131824]/95 backdrop-blur-xl border border-[#D6A85E]/45 text-xs sm:text-sm text-[#F5EFE6] shadow-[0_18px_50px_rgba(0,0,0,0.85)] flex items-center gap-2.5 animate-fade-up">
+        <div className="fixed bottom-24 md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 px-5 py-3 rounded-2xl bg-[#131824]/95 backdrop-blur-xl border border-[#D6A85E]/45 text-xs sm:text-sm text-[#F5EFE6] shadow-[0_18px_50px_rgba(0,0,0,0.85)] flex items-center gap-2.5 animate-fade-up">
           <Sparkles className="w-4 h-4 text-[#E8C489] shrink-0" />
           <span>{toast}</span>
         </div>

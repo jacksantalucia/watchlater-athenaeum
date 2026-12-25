@@ -151,28 +151,32 @@ export const DetailModal: React.FC<DetailModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#040507]/85 backdrop-blur-xl animate-fade-up"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-[#040507]/85 backdrop-blur-xl animate-fade-up"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
-        className="glass-obsidian relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-[24px] shadow-[0_32px_100px_rgba(0,0,0,0.95)]"
+        className="glass-obsidian relative w-full max-w-4xl max-h-[94dvh] sm:max-h-[92vh] overflow-y-auto rounded-t-[26px] sm:rounded-[24px] pb-safe shadow-[0_32px_100px_rgba(0,0,0,0.95)]"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile sheet drag handle */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-[#0B0D13]/95">
+          <span className="w-10 h-1 rounded-full bg-[#F4EFE6]/20" />
+        </div>
         {/* Top Floating Close Bar */}
-        <div className="sticky top-0 z-20 flex items-center justify-between px-5 sm:px-7 py-4 bg-[#0B0D13]/90 backdrop-blur-xl border-b border-[#F4EFE6]/8">
-          <div className="flex items-center gap-2.5">
-            <span className="font-mono-archival text-xs tracking-[0.2em] text-[#D6A85E]">
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-2 px-4 sm:px-7 py-3.5 sm:py-4 bg-[#0B0D13]/92 backdrop-blur-xl border-b border-[#F4EFE6]/8">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-mono-archival text-[11px] sm:text-xs tracking-[0.16em] text-[#D6A85E] whitespace-nowrap shrink-0">
               {item.catalogueId}
             </span>
-            <span className="w-1 h-1 rounded-full bg-[#F4EFE6]/25" />
-            <span className="text-xs font-medium" style={{ color: cat.accent }}>
-              {cat.name} · {cat.nameTh}
+            <span className="w-1 h-1 rounded-full bg-[#F4EFE6]/25 shrink-0" />
+            <span className="text-[11px] sm:text-xs font-medium truncate" style={{ color: cat.accent }}>
+              {cat.nameTh}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() =>
@@ -182,7 +186,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                   updatedAt: new Date().toISOString(),
                 })
               }
-              className={`h-8 px-3 rounded-full border text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              className={`h-8 px-2.5 sm:px-3 rounded-full border text-xs inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                 item.isFavorite
                   ? 'bg-[#D6A85E]/20 border-[#D6A85E]/50 text-[#F0CFA0]'
                   : 'bg-[#141824] border-[#F4EFE6]/10 text-[#B2AA9E] hover:text-[#F0CFA0]'
@@ -195,14 +199,15 @@ export const DetailModal: React.FC<DetailModalProps> = ({
             <button
               type="button"
               onClick={() => setEditing((v) => !v)}
-              className={`h-8 px-3 rounded-full border text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              className={`h-8 px-3 rounded-full border text-xs inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                 editing
                   ? 'bg-[#D6A85E] text-[#08090C] border-[#D6A85E] font-semibold'
                   : 'bg-[#141824] border-[#F4EFE6]/10 text-[#D8D1C5] hover:border-[#D6A85E]/40'
               }`}
             >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>{editing ? 'กำลังแก้ไข' : 'แก้ไข / เขียนสรุป'}</span>
+              <Edit3 className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">{editing ? 'กำลังแก้' : 'แก้ไข'}</span>
+              <span className="hidden sm:inline">{editing ? 'กำลังแก้ไข' : 'แก้ไข / เขียนสรุป'}</span>
             </button>
 
             <button

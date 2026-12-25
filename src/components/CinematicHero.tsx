@@ -58,7 +58,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({
   const goNext = () => setIndex((prev) => (prev + 1) % featuredPool.length);
 
   return (
-    <section className="relative overflow-hidden rounded-[26px] border border-[#D6A85E]/18 bg-[#0B0D13] shadow-[0_32px_90px_-30px_rgba(0,0,0,0.95)] mb-10 animate-fade-up">
+    <section className="relative overflow-hidden rounded-[22px] sm:rounded-[26px] border border-[#D6A85E]/18 bg-[#0B0D13] shadow-[0_32px_90px_-30px_rgba(0,0,0,0.95)] mb-7 sm:mb-10 animate-fade-up">
       {/* Ambient Cinematic Backdrop */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {active.thumbnail && (
@@ -83,42 +83,44 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({
         />
       </div>
 
-      {/* Content Grid */}
-      <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 p-6 sm:p-8 lg:p-10 items-center">
+      {/* Content Grid (Poster-first on mobile, Split Cinema on tablet/desktop) */}
+      <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-7 lg:gap-10 p-4 sm:p-8 lg:p-10 items-center">
         {/* Left Editorial Column */}
-        <div className="md:col-span-7 flex flex-col gap-4 sm:gap-5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono-archival tracking-[0.16em] uppercase bg-[#D6A85E]/14 text-[#F0CFA0] border border-[#D6A85E]/30">
+        <div className="order-2 md:order-1 md:col-span-7 flex flex-col gap-3.5 sm:gap-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-mono-archival tracking-[0.14em] uppercase bg-[#D6A85E]/14 text-[#F0CFA0] border border-[#D6A85E]/30">
               <Sparkles className="w-3 h-3" />
-              Curator&apos;s Spotlight
+              Spotlight
             </span>
-            <span className="font-mono-archival text-[11px] tracking-[0.2em] text-[#9C968B]">
+            <span className="font-mono-archival text-[10px] sm:text-[11px] tracking-[0.18em] text-[#9C968B]">
               {active.catalogueId}
             </span>
             <span className="w-1 h-1 rounded-full bg-[#D6A85E]/45" />
             <span
-              className="text-xs font-medium tracking-wide"
+              className="text-[11px] sm:text-xs font-medium tracking-wide"
               style={{ color: cat.accent }}
             >
-              {cat.name} · {cat.nameTh}
+              {cat.nameTh}
             </span>
           </div>
 
           <h1
             onClick={() => onInspect(active)}
-            className="font-editorial text-3xl sm:text-4xl lg:text-[44px] font-semibold leading-[1.16] tracking-[-0.01em] text-[#F7F2E8] hover:text-[#F0CFA0] transition-colors cursor-pointer line-clamp-3"
+            className="font-editorial text-[26px] sm:text-4xl lg:text-[44px] font-semibold leading-[1.18] tracking-[-0.01em] text-[#F7F2E8] hover:text-[#F0CFA0] transition-colors cursor-pointer line-clamp-3"
           >
             {active.title}
           </h1>
 
-          <p className="text-sm sm:text-[15px] leading-relaxed text-[#C4BCB0] max-w-2xl line-clamp-3">
+          <p className="text-[13px] sm:text-[15px] leading-relaxed text-[#C4BCB0] max-w-2xl line-clamp-2 sm:line-clamp-3">
             {active.summary}
           </p>
 
           {/* Meta Row */}
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[#A39B8F]">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-[#A39B8F]">
             <PlatformBadge platform={active.platform} contentType={active.contentType} />
-            <span className="text-[#E6DFD3] font-medium">{active.author}</span>
+            <span className="text-[#E6DFD3] font-medium truncate max-w-[160px] sm:max-w-none">
+              {active.author}
+            </span>
             {active.duration && (
               <>
                 <span className="text-[#565149]">•</span>
@@ -139,21 +141,21 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({
           </div>
 
           {/* CTA Bar */}
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-1">
             <button
               type="button"
               onClick={() => onInspect(active)}
-              className="btn-brass h-11 px-6 rounded-full text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className="btn-brass whitespace-nowrap flex-1 sm:flex-none h-10 sm:h-11 px-4 sm:px-6 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer"
             >
               {active.embedUrl ? (
                 <>
-                  <Play className="w-4 h-4 fill-current" />
-                  <span>รับชมในห้องสมุด</span>
+                  <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current shrink-0" />
+                  <span>รับชมเลย</span>
                 </>
               ) : (
                 <>
-                  <Eye className="w-4 h-4" />
-                  <span>เปิดอ่านรายละเอียด</span>
+                  <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  <span>เปิดอ่านสรุป</span>
                 </>
               )}
             </button>
@@ -162,16 +164,16 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({
               href={active.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-11 px-5 rounded-full bg-[#F4EFE6]/7 hover:bg-[#F4EFE6]/14 border border-[#F4EFE6]/14 hover:border-[#D6A85E]/40 text-sm font-medium text-[#F4EFE6] inline-flex items-center gap-2 transition-all"
+              className="whitespace-nowrap h-10 sm:h-11 px-3.5 sm:px-5 rounded-full bg-[#F4EFE6]/7 hover:bg-[#F4EFE6]/14 border border-[#F4EFE6]/14 hover:border-[#D6A85E]/40 text-xs sm:text-sm font-medium text-[#F4EFE6] inline-flex items-center gap-1.5 transition-all"
             >
-              <span>เปิดต้นฉบับ</span>
-              <ArrowUpRight className="w-4 h-4 text-[#D6A85E]" />
+              <span>ต้นฉบับ</span>
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D6A85E]" />
             </a>
 
             <button
               type="button"
               onClick={() => onToggleFavorite(active)}
-              className={`h-11 w-11 rounded-full border inline-flex items-center justify-center transition-all cursor-pointer ${
+              className={`h-10 w-10 sm:h-11 sm:w-11 rounded-full border inline-flex items-center justify-center transition-all cursor-pointer ${
                 active.isFavorite
                   ? 'bg-[#D6A85E]/20 border-[#D6A85E]/50 text-[#F0CFA0]'
                   : 'bg-[#F4EFE6]/5 border-[#F4EFE6]/12 text-[#A39B8F] hover:text-[#F0CFA0] hover:border-[#D6A85E]/35'
@@ -184,7 +186,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({
             <button
               type="button"
               onClick={() => onToggleWatched(active)}
-              className={`h-11 w-11 rounded-full border inline-flex items-center justify-center transition-all cursor-pointer ${
+              className={`h-10 w-10 sm:h-11 sm:w-11 rounded-full border inline-flex items-center justify-center transition-all cursor-pointer ${
                 active.status === 'watched'
                   ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
                   : 'bg-[#F4EFE6]/5 border-[#F4EFE6]/12 text-[#A39B8F] hover:text-emerald-300 hover:border-emerald-400/35'
@@ -197,7 +199,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({
         </div>
 
         {/* Right Cinema Poster Stage */}
-        <div className="md:col-span-5">
+        <div className="order-1 md:order-2 md:col-span-5">
           <div
             onClick={() => onInspect(active)}
             className="group relative aspect-[16/10] rounded-2xl overflow-hidden border border-[#D6A85E]/28 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.9)] cursor-pointer"

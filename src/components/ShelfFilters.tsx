@@ -60,26 +60,26 @@ export const ShelfFilters: React.FC<ShelfFiltersProps> = ({
   return (
     <div className="space-y-5 mb-8">
       {/* Section Header */}
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="font-mono-archival text-[11px] uppercase tracking-[0.24em] text-[#D6A85E]">
-            Library Shelves · ชั้นหนังสือแยกหมวดหมู่
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-mono-archival text-[10px] sm:text-[11px] uppercase tracking-[0.2em] sm:tracking-[0.24em] text-[#D6A85E] truncate">
+            Library Shelves · ชั้นหนังสือแยกหมวด
           </p>
-          <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#F4EFE6] mt-1">
+          <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#F4EFE6] mt-0.5 sm:mt-1">
             Curated Collections
           </h2>
         </div>
-        <span className="font-mono-archival text-xs text-[#9C968B]">
+        <span className="font-mono-archival text-[11px] sm:text-xs text-[#9C968B] whitespace-nowrap shrink-0">
           แสดง <strong className="text-[#F4EFE6]">{resultCount}</strong> รายการ
         </span>
       </div>
 
       {/* Horizontal Shelves Strip */}
-      <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+      <div className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1 -mx-4 px-4 sm:-mx-1 sm:px-1">
         <button
           type="button"
           onClick={() => onCategoryChange('all')}
-          className={`shrink-0 group flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border transition-all cursor-pointer ${
+          className={`shrink-0 snap-start group flex items-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl border transition-all cursor-pointer ${
             selectedCategory === 'all'
               ? 'bg-gradient-to-br from-[#D6A85E]/22 to-[#D6A85E]/8 border-[#D6A85E]/55 text-[#F7F1E4] shadow-[0_0_24px_-10px_rgba(214,168,94,0.55)]'
               : 'bg-[#0F131C]/85 border-[#F4EFE6]/8 text-[#B2AA9E] hover:border-[#D6A85E]/30 hover:text-[#F4EFE6]'
@@ -103,7 +103,7 @@ export const ShelfFilters: React.FC<ShelfFiltersProps> = ({
               key={cat.id}
               type="button"
               onClick={() => onCategoryChange(cat.id)}
-              className={`shrink-0 group flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border transition-all cursor-pointer ${
+              className={`shrink-0 snap-start group flex items-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl border transition-all cursor-pointer ${
                 active
                   ? 'bg-[#171C28] border-[#D6A85E]/55 text-[#F7F1E4] shadow-[0_0_24px_-10px_rgba(214,168,94,0.45)]'
                   : 'bg-[#0F131C]/85 border-[#F4EFE6]/8 text-[#B2AA9E] hover:border-[#D6A85E]/28 hover:text-[#F4EFE6]'
@@ -134,7 +134,7 @@ export const ShelfFilters: React.FC<ShelfFiltersProps> = ({
       {/* Refinement Bar: Platforms + Status + Sort + View */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1 pb-2 border-b border-[#F4EFE6]/8">
         {/* Platform Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 -mx-4 px-4 sm:mx-0 sm:px-0">
           {PLATFORMS.map((p) => {
             const active = selectedPlatform === p;
             const meta = p === 'all' ? null : PLATFORM_META[p];
@@ -180,9 +180,9 @@ export const ShelfFilters: React.FC<ShelfFiltersProps> = ({
         </div>
 
         {/* Right Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center justify-between sm:justify-end flex-wrap gap-2">
           {/* Status segmented control */}
-          <div className="inline-flex items-center p-1 rounded-full bg-[#0E121B] border border-[#F4EFE6]/8">
+          <div className="inline-flex items-center p-1 rounded-full bg-[#0E121B] border border-[#F4EFE6]/8 overflow-x-auto no-scrollbar max-w-full">
             {(
               [
                 { id: 'all', label: 'ทั้งหมด', icon: null },

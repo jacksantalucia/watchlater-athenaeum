@@ -18,6 +18,7 @@
     background-color: var(--bg-obsidian);
     color: var(--ivory);
     font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -26,7 +27,13 @@
       radial-gradient(ellipse 75% 48% at 50% -12%, rgba(214, 168, 94, 0.11), transparent 70%),
       radial-gradient(ellipse 55% 40% at 85% 18%, rgba(45, 76, 108, 0.12), transparent 65%),
       radial-gradient(ellipse 45% 35% at 12% 35%, rgba(164, 118, 58, 0.06), transparent 65%);
-    background-attachment: fixed;
+    background-attachment: scroll;
+  }
+
+  @media (min-width: 768px) {
+    body {
+      background-attachment: fixed;
+    }
   }
 }
 
@@ -120,6 +127,15 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
 }
 
 @keyframes fadeUp {
