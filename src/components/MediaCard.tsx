@@ -190,10 +190,10 @@ export const MediaCard: React.FC<MediaCardProps> = ({
         />
 
         {/* Cinema Scrim */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0C0F16] via-[#0C0F16]/15 to-[#07080B]/40" />
+        <div className="absolute inset-0 z-[2] bg-gradient-to-t from-[#0C0F16] via-[#0C0F16]/15 to-[#07080B]/40 pointer-events-none" />
 
         {/* Top Row: Platform + Favorite */}
-        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+        <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2">
           <PlatformBadge platform={item.platform} contentType={item.contentType} />
           <button
             type="button"
@@ -213,14 +213,14 @@ export const MediaCard: React.FC<MediaCardProps> = ({
         </div>
 
         {/* Hover Center Cinema Play Pill */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+        <div className="absolute inset-0 z-10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
           <div className="w-12 h-12 rounded-full bg-[#090B10]/75 backdrop-blur-md border border-[#F0CFA0]/50 flex items-center justify-center text-[#F0CFA0] shadow-[0_0_30px_rgba(214,168,94,0.45)] scale-90 group-hover:scale-100 transition-transform duration-300">
             <Play className="w-5 h-5 fill-current translate-x-0.5" />
           </div>
         </div>
 
-          {/* Bottom Overlay: Status + Duration */}
-        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between">
+        {/* Bottom Overlay: Status + Duration */}
+        <div className="absolute bottom-2.5 left-3 right-3 z-10 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <span className="font-mono-archival text-[10px] tracking-[0.18em] text-[#D8D1C5]/85 bg-[#07080B]/65 backdrop-blur-md px-2 py-0.5 rounded-md border border-[#F4EFE6]/10">
               {item.catalogueId}

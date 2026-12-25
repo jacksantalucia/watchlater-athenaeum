@@ -222,12 +222,10 @@ export function EditorialCover({
   imgClassName?: string;
 }) {
   const [failed, setFailed] = useState(false);
-  const [isPortrait, setIsPortrait] = useState(false);
   const cat = getCategoryMeta(category);
 
   useEffect(() => {
     setFailed(false);
-    setIsPortrait(false);
   }, [src]);
 
   const usableSrc = src && !GENERIC_PLACEHOLDER_IMG_RE.test(src) ? src : '';
@@ -235,46 +233,19 @@ export function EditorialCover({
   if (usableSrc && !failed) {
     return (
       <div className={`relative overflow-hidden bg-[#090B10] ${className}`}>
-        {isPortrait ? (
-          <>
-            {/* Ambient cinema blurred backdrop so vertical Reels / Shorts / Screenshots show uncropped */}
-            <img
-              src={usableSrc}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-45 pointer-events-none"
-            />
-            <div className="absolute inset-0 bg-[#07080B]/35 pointer-events-none" />
-            <div className="relative z-[1] w-full h-full flex items-center justify-center p-2">
-              <img
-                src={usableSrc}
-                alt={title}
-                loading="lazy"
-                onError={() => setFailed(true)}
-                className={`max-w-full max-h-full w-auto h-full object-contain rounded-lg shadow-[0_10px_32px_rgba(0,0,0,0.85)] transition-transform duration-500 ${imgClassName}`}
-              />
-            </div>
-          </>
-        ) : (
-          <img
-            src={usableSrc}
-            alt={title}
-            loading="lazy"
-            onLoad={(e) => {
-              const el = e.currentTarget;
-              if (el.naturalWidth < 120 || el.naturalHeight < 120) {
-                setFailed(true);
-                return;
-              }
-              // Portrait or near-square covers (IG/FB Reels, TikTok, Shorts, mobile screenshots)
-              if (el.naturalHeight > el.naturalWidth * 0.92) {
-                setIsPortrait(true);
-              }
-            }}
-            onError={() => setFailed(true)}
-            className={`w-full h-full object-cover object-center ${imgClassName}`}
-          />
-        )}
+        <img
+          src={usableSrc}
+          alt={title}
+          loading="lazy"
+          onLoad={(e) => {
+            const el = e.currentTarget;
+            if (el.naturalWidth < 120 || el.naturalHeight < 120) {
+              setFailed(true);
+            }
+          }}
+          onError={() => setFailed(true)}
+          className={`w-full h-full object-cover object-center ${imgClassName}`}
+        />
       </div>
     );
   }
