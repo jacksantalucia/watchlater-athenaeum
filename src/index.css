@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-obsidian: #07080B;
+    --bg-study: #0C0E14;
+    --bg-card: #11151E;
+    --bg-elevated: #161B26;
+    --brass: #D6A85E;
+    --brass-bright: #F0CFA0;
+    --ivory: #F4EFE6;
+    --parchment: #B5AC9E;
+    --muted: #766F65;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-obsidian);
+    color: var(--ivory);
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse 75% 48% at 50% -12%, rgba(214, 168, 94, 0.11), transparent 70%),
+      radial-gradient(ellipse 55% 40% at 85% 18%, rgba(45, 76, 108, 0.12), transparent 65%),
+      radial-gradient(ellipse 45% 35% at 12% 35%, rgba(164, 118, 58, 0.06), transparent 65%);
+    background-attachment: fixed;
+  }
+}
+
+.font-editorial {
+  font-family: 'Cormorant Garamond', 'Noto Sans Thai', Georgia, serif;
+}
+
+.font-mono-archival {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Subtle cinematic film grain */
+.cinema-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Luxury glass panel */
+.glass-obsidian {
+  background: linear-gradient(180deg, rgba(19, 23, 33, 0.82) 0%, rgba(11, 14, 20, 0.9) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(214, 168, 94, 0.14);
+}
+
+.glass-card {
+  background: linear-gradient(165deg, rgba(22, 27, 38, 0.78) 0%, rgba(13, 16, 24, 0.94) 100%);
+  border: 1px solid rgba(244, 239, 230, 0.07);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 300ms ease,
+              box-shadow 340ms ease;
+}
+
+.glass-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(214, 168, 94, 0.34);
+  box-shadow:
+    0 22px 48px -18px rgba(0, 0, 0, 0.82),
+    0 0 28px -10px rgba(214, 168, 94, 0.18);
+}
+
+/* Brass CTA button */
+.btn-brass {
+  background: linear-gradient(135deg, #E8C489 0%, #C89344 55%, #B57F32 100%);
+  color: #090A0D;
+  box-shadow:
+    0 8px 24px -8px rgba(214, 168, 94, 0.55),
+    inset 0 1px 0 rgba(255, 250, 238, 0.45);
+  transition: transform 220ms ease, box-shadow 220ms ease, filter 220ms ease;
+}
+
+.btn-brass:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    0 12px 30px -8px rgba(214, 168, 94, 0.7),
+    inset 0 1px 0 rgba(255, 250, 238, 0.65);
+}
+
+.btn-brass:active {
+  transform: translateY(0);
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(7, 8, 11, 0.6);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(214, 168, 94, 0.22);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(214, 168, 94, 0.42);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes slowKenBurns {
+  0% {
+    transform: scale(1.02);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1.02);
+  }
+}
+
+.animate-ken-burns {
+  animation: slowKenBurns 24s ease-in-out infinite;
+}

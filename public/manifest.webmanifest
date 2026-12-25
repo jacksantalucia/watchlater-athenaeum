@@ -1,0 +1,25 @@
+{
+  "name": "ATHENAEUM — WatchLater Knowledge Library",
+  "short_name": "Athenaeum",
+  "description": "Cinematic Midnight Library for saving and categorizing social videos, Reels, Shorts, and web articles.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#07080B",
+  "theme_color": "#07080B",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  }
+}
